@@ -1,4 +1,5 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { Component, type ReactNode } from 'react'
+import { logError } from '@/lib/logger'
 
 interface Props {
   children: ReactNode
@@ -11,9 +12,10 @@ interface State {
 }
 
 /**
- * Top-level error boundary.
- * Catches render errors and displays a fallback UI rather than a blank screen.
- * Full styled version lands in Step 2.
+ * Global React error boundary.
+ *
+ * Catches render errors and displays a friendly fallback with a "Reload" button.
+ * Falls back to window-level handlers via logger.ts if error boundary fails.
  */
 export class ErrorBoundary extends Component<Props, State> {
   constructor(props: Props) {
@@ -25,8 +27,9 @@ export class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error }
   }
 
-  override componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('[ErrorBoundary]', error, info.componentStack)
+  override componentDidCatch(error: Error, info: React.ErrorInfo): void {
+    const context = info.componentStack ? `ErrorBoundary: ${info.componentStack}` : 'ErrorBoundary'
+    logError(error, context)
   }
 
   override render(): ReactNode {
@@ -45,15 +48,17 @@ export class ErrorBoundary extends Component<Props, State> {
             padding: '2rem',
             fontFamily: 'system-ui, sans-serif',
             textAlign: 'center',
+            gap: '1rem',
           }}
         >
-          <h1 style={{ fontSize: '1.5rem', marginBottom: '1rem' }}>Something went wrong</h1>
-          <p style={{ color: '#666', marginBottom: '1rem' }}>
+          <h1 style={{ fontSize: '1.5rem', margin: 0 }}>Something went wrong</h1>
+          <p style={{ color: '#666' }}>
             {this.state.error?.message ?? 'An unexpected error occurred.'}
           </p>
           <button
             onClick={() => {
               this.setState({ hasError: false, error: null })
+              window.location.reload()
             }}
             style={{
               padding: '0.5rem 1.5rem',
@@ -64,7 +69,7 @@ export class ErrorBoundary extends Component<Props, State> {
               cursor: 'pointer',
             }}
           >
-            Try again
+            Reload
           </button>
         </div>
       )

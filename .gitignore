@@ -13,12 +13,14 @@ build/
 .vite/
 
 # Environment files — NEVER commit real env files
+# .env.example is allowed (placeholders only)
 .env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 .env.production
+!.env.example
 
 # Test artifacts
 coverage/

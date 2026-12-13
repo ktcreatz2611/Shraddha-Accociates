@@ -1,22 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ErrorBoundary } from '@/components/ErrorBoundary'
-import { App } from '@/App'
-import '@/index.css'
+import { ErrorBoundary } from '@/app/ErrorBoundary'
+import { Providers } from '@/app/providers'
+import { App } from '@/app/App'
+import '@/styles/globals.css'
 
-// Env validation runs eagerly on import — throws in production if vars are missing.
-// In dev/test it warns and uses placeholders so the UI scaffold still renders.
-import '@/env'
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 1000 * 60 * 5, // 5 min
-      retry: 1,
-    },
-  },
-})
+// Validate env at startup — warns in dev, throws in production if vars are missing.
+// The module-level validation runs on import; values used when creating Supabase/Cloudinary clients (Step 3).
 
 const rootElement = document.getElementById('root')
 if (!rootElement) throw new Error('Root element #root not found in index.html')
@@ -24,9 +14,9 @@ if (!rootElement) throw new Error('Root element #root not found in index.html')
 createRoot(rootElement).render(
   <StrictMode>
     <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
+      <Providers>
         <App />
-      </QueryClientProvider>
+      </Providers>
     </ErrorBoundary>
   </StrictMode>,
 )

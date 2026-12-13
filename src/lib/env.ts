@@ -5,13 +5,6 @@
  * Only VITE_* (public) keys belong here.
  * Server-side secrets (SERVICE_ROLE_KEY, CLOUDINARY_API_SECRET, etc.)
  * live exclusively in Supabase Edge Function environment — never here.
- *
- * Strategy:
- *  - Module load is non-fatal so the UI scaffold always renders even before
- *    a Supabase project is wired up (Steps 1–2).
- *  - `env` exports the validated values OR fallback placeholders.
- *  - `assertEnv()` is called by the Supabase client (Step 3+) and throws
- *    at that point if real values are absent.
  */
 import { z } from 'zod'
 
@@ -22,6 +15,9 @@ const envSchema = z.object({
   VITE_SUPABASE_ANON_KEY: z
     .string({ required_error: 'VITE_SUPABASE_ANON_KEY is required' })
     .min(1, 'VITE_SUPABASE_ANON_KEY must not be empty'),
+  VITE_CLOUDINARY_CLOUD_NAME: z
+    .string({ required_error: 'VITE_CLOUDINARY_CLOUD_NAME is required' })
+    .min(1, 'VITE_CLOUDINARY_CLOUD_NAME must not be empty'),
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -29,6 +25,7 @@ export type Env = z.infer<typeof envSchema>
 const FALLBACK: Env = {
   VITE_SUPABASE_URL: 'https://placeholder.supabase.co',
   VITE_SUPABASE_ANON_KEY: 'placeholder-anon-key',
+  VITE_CLOUDINARY_CLOUD_NAME: 'placeholder-cloud',
 }
 
 function loadEnv(): { env: Env; valid: boolean; error: string | null } {
@@ -47,7 +44,7 @@ const loaded = loadEnv()
 if (!loaded.valid) {
   console.warn(
     `[env] Environment variable validation failed:\n${loaded.error ?? ''}\n` +
-      `Supabase features will not work until real values are provided in .env.local`,
+      `Supabase and Cloudinary features will not work until real values are provided in .env.local`,
   )
 }
 
@@ -58,8 +55,8 @@ export const env = loaded.env
 export function assertEnv(): void {
   if (!loaded.valid) {
     throw new Error(
-      `Supabase environment variables are not configured.\n` +
-        `Copy .env.example to .env.local and fill in your Supabase project URL and anon key.\n` +
+      `Supabase and Cloudinary environment variables are not configured.\n` +
+        `Copy .env.example to .env.local and fill in your Supabase project URL, anon key, and Cloudinary cloud name.\n` +
         (loaded.error ?? ''),
     )
   }

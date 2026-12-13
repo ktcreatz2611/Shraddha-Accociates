@@ -1,10 +1,4 @@
-@import 'tailwindcss';
-
-/*
-  Step 1: minimal base only.
-  Design tokens, custom properties, and component layers land in Step 2.
-*/
-
+/* Minimal CSS reset — Step 1 */
 *,
 *::before,
 *::after {
