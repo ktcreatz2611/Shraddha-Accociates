@@ -1,0 +1,12 @@
+packages:
+  - '.'
+
+# pnpm 12 build script allowlist (replaces removed onlyBuiltDependencies setting)
+# Each package listed here is explicitly approved to run install/postinstall scripts.
+allowBuilds:
+  esbuild: true
+  '@tailwindcss/oxide': true
+  lightningcss: true
+  playwright: true
+  '@playwright/test': true
+  sharp: true
