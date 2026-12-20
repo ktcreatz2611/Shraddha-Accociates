@@ -1,6 +1,9 @@
 @import 'tailwindcss';
+@import './tokens.css';
 
-/* Minimal CSS reset — Step 1 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Base CSS reset & accessible focus styling */
 *,
 *::before,
 *::after {
@@ -10,6 +13,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -20,11 +25,27 @@ html {
 
 body {
   margin: 0;
-  font-family: Inter, system-ui, sans-serif;
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 #root {
   isolation: isolate;
+  min-height: 100vh;
 }

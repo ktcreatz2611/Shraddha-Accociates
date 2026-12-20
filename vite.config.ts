@@ -19,10 +19,30 @@ export default defineConfig({
     sourcemap: true,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'query-vendor': ['@tanstack/react-query'],
-          'motion-vendor': ['framer-motion'],
+        manualChunks(id) {
+          const normalized = id.replace(/\\/g, '/')
+          if (
+            normalized.includes('/node_modules/three/') ||
+            normalized.includes('/node_modules/@react-three/') ||
+            normalized.includes('/node_modules/three-stdlib/')
+          ) {
+            return 'three-vendor'
+          }
+          if (normalized.includes('/node_modules/framer-motion/')) {
+            return 'motion-vendor'
+          }
+          if (normalized.includes('/node_modules/@tanstack/react-query/')) {
+            return 'query-vendor'
+          }
+          if (
+            normalized.includes('vite/preload-helper') ||
+            normalized.includes('/node_modules/react/') ||
+            normalized.includes('/node_modules/react-dom/') ||
+            normalized.includes('/node_modules/react-router')
+          ) {
+            return 'react-vendor'
+          }
+          return undefined
         },
       },
     },

@@ -86,4 +86,17 @@ export default tseslint.config(
       '@typescript-eslint/no-deprecated': 'off',
     },
   },
+
+  // Static pre-paint browser scripts under public/
+  {
+    files: ['public/**/*.js'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      ...tseslint.configs.disableTypeChecked.languageOptions,
+      globals: {
+        window: 'readonly',
+        document: 'readonly',
+      },
+    },
+  },
 )
