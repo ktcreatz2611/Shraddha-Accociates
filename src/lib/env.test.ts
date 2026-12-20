@@ -1,76 +1,71 @@
-import { describe, it, expect } from 'vitest'
-import { z } from 'zod'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-describe('env schema', () => {
-  const envSchema = z.object({
-    VITE_SUPABASE_URL: z
-      .string({ required_error: 'VITE_SUPABASE_URL is required' })
-      .url('VITE_SUPABASE_URL must be a valid URL'),
-    VITE_SUPABASE_ANON_KEY: z
-      .string({ required_error: 'VITE_SUPABASE_ANON_KEY is required' })
-      .min(1, 'VITE_SUPABASE_ANON_KEY must not be empty'),
-    VITE_CLOUDINARY_CLOUD_NAME: z
-      .string({ required_error: 'VITE_CLOUDINARY_CLOUD_NAME is required' })
-      .min(1, 'VITE_CLOUDINARY_CLOUD_NAME must not be empty'),
-  })
+import { getEnv, parseEnv } from './env'
 
-  it('validates correct env vars', () => {
-    const result = envSchema.safeParse({
+describe('parseEnv', () => {
+  it('passes with valid environment variables', () => {
+    const parsed = parseEnv({
       VITE_SUPABASE_URL: 'https://test.supabase.co',
-      VITE_SUPABASE_ANON_KEY: 'test-key',
+      VITE_SUPABASE_ANON_KEY: 'test-anon-key',
       VITE_CLOUDINARY_CLOUD_NAME: 'test-cloud',
     })
-    expect(result.success).toBe(true)
-    if (result.success) {
-      expect(result.data.VITE_SUPABASE_URL).toBe('https://test.supabase.co')
-      expect(result.data.VITE_SUPABASE_ANON_KEY).toBe('test-key')
-      expect(result.data.VITE_CLOUDINARY_CLOUD_NAME).toBe('test-cloud')
-    }
-  })
 
-  it('rejects when VITE_SUPABASE_URL is missing', () => {
-    const result = envSchema.safeParse({
-      VITE_SUPABASE_ANON_KEY: 'test',
-      VITE_CLOUDINARY_CLOUD_NAME: 'test',
-    })
-    expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.issues[0]?.path).toEqual(['VITE_SUPABASE_URL'])
-    }
-  })
-
-  it('rejects when VITE_SUPABASE_URL is invalid URL', () => {
-    const result = envSchema.safeParse({
-      VITE_SUPABASE_URL: 'not-a-url',
-      VITE_SUPABASE_ANON_KEY: 'test',
-      VITE_CLOUDINARY_CLOUD_NAME: 'test',
-    })
-    expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.issues[0]?.message).toContain('must be a valid URL')
-    }
-  })
-
-  it('rejects when VITE_SUPABASE_ANON_KEY is empty', () => {
-    const result = envSchema.safeParse({
+    expect(parsed).toEqual({
       VITE_SUPABASE_URL: 'https://test.supabase.co',
-      VITE_SUPABASE_ANON_KEY: '',
-      VITE_CLOUDINARY_CLOUD_NAME: 'test',
+      VITE_SUPABASE_ANON_KEY: 'test-anon-key',
+      VITE_CLOUDINARY_CLOUD_NAME: 'test-cloud',
     })
-    expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.issues[0]?.path).toEqual(['VITE_SUPABASE_ANON_KEY'])
-    }
   })
 
-  it('rejects when VITE_CLOUDINARY_CLOUD_NAME is missing', () => {
-    const result = envSchema.safeParse({
-      VITE_SUPABASE_URL: 'https://test.supabase.co',
-      VITE_SUPABASE_ANON_KEY: 'test',
-    })
-    expect(result.success).toBe(false)
-    if (!result.success) {
-      expect(result.error.issues[0]?.path).toEqual(['VITE_CLOUDINARY_CLOUD_NAME'])
-    }
+  it('throws with missing variable names', () => {
+    expect(() => parseEnv({})).toThrowError(
+      /VITE_SUPABASE_URL[\s\S]*VITE_SUPABASE_ANON_KEY[\s\S]*VITE_CLOUDINARY_CLOUD_NAME/,
+    )
+  })
+
+  it('throws naming VITE_SUPABASE_URL when it is malformed', () => {
+    expect(() =>
+      parseEnv({
+        VITE_SUPABASE_URL: 'not-a-valid-url',
+        VITE_SUPABASE_ANON_KEY: 'test-anon-key',
+        VITE_CLOUDINARY_CLOUD_NAME: 'test-cloud',
+      }),
+    ).toThrowError(/VITE_SUPABASE_URL.*must be a valid URL/)
+  })
+
+  it('throws naming VITE_SUPABASE_ANON_KEY when it is empty', () => {
+    expect(() =>
+      parseEnv({
+        VITE_SUPABASE_URL: 'https://test.supabase.co',
+        VITE_SUPABASE_ANON_KEY: '',
+        VITE_CLOUDINARY_CLOUD_NAME: 'test-cloud',
+      }),
+    ).toThrowError(/VITE_SUPABASE_ANON_KEY/)
+  })
+
+  it('throws naming VITE_CLOUDINARY_CLOUD_NAME when it is missing', () => {
+    expect(() =>
+      parseEnv({
+        VITE_SUPABASE_URL: 'https://test.supabase.co',
+        VITE_SUPABASE_ANON_KEY: 'test-anon-key',
+      }),
+    ).toThrowError(/VITE_CLOUDINARY_CLOUD_NAME/)
+  })
+})
+
+describe('getEnv', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('validates import.meta.env via parseEnv', () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://stub.supabase.co')
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'stub-anon-key')
+    vi.stubEnv('VITE_CLOUDINARY_CLOUD_NAME', 'stub-cloud')
+
+    const env = getEnv()
+    expect(env.VITE_SUPABASE_URL).toMatch(/^https:\/\//)
+    expect(env.VITE_SUPABASE_ANON_KEY.length).toBeGreaterThan(0)
+    expect(env.VITE_CLOUDINARY_CLOUD_NAME.length).toBeGreaterThan(0)
   })
 })

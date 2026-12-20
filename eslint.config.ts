@@ -1,7 +1,9 @@
 import js from '@eslint/js'
-import tseslint from 'typescript-eslint'
+import jsxA11y from 'eslint-plugin-jsx-a11y'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
+import simpleImportSort from 'eslint-plugin-simple-import-sort'
+import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   // Global ignores
@@ -38,14 +40,22 @@ export default tseslint.config(
   // Source files
   {
     files: ['src/**/*.{ts,tsx}', 'e2e/**/*.ts'],
+    ...jsxA11y.flatConfigs.recommended,
     plugins: {
+      ...jsxA11y.flatConfigs.recommended.plugins,
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
+      'simple-import-sort': simpleImportSort,
     },
     rules: {
+      ...jsxA11y.flatConfigs.recommended.rules,
       // React hooks
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+
+      // Deterministic import/export ordering
+      'simple-import-sort/imports': 'error',
+      'simple-import-sort/exports': 'error',
 
       // Safety rules aligned with Hard Rules
       '@typescript-eslint/no-explicit-any': 'error',

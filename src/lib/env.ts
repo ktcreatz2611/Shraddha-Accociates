@@ -8,7 +8,7 @@
  */
 import { z } from 'zod'
 
-const envSchema = z.object({
+export const envSchema = z.object({
   VITE_SUPABASE_URL: z
     .string({ required_error: 'VITE_SUPABASE_URL is required' })
     .url('VITE_SUPABASE_URL must be a valid URL'),
@@ -22,42 +22,30 @@ const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>
 
-const FALLBACK: Env = {
-  VITE_SUPABASE_URL: 'https://placeholder.supabase.co',
-  VITE_SUPABASE_ANON_KEY: 'placeholder-anon-key',
-  VITE_CLOUDINARY_CLOUD_NAME: 'placeholder-cloud',
-}
-
-function loadEnv(): { env: Env; valid: boolean; error: string | null } {
-  const result = envSchema.safeParse(import.meta.env)
+/**
+ * Validates raw environment values against `envSchema`.
+ * Throws a readable error listing every missing or invalid variable name.
+ */
+export function parseEnv(rawEnv: Record<string, unknown>): Env {
+  const result = envSchema.safeParse(rawEnv)
   if (!result.success) {
     const formatted = result.error.issues
-      .map((i) => `  • ${i.path.join('.')}: ${i.message}`)
+      .map((issue) => {
+        const key = issue.path.join('.') || 'env'
+        return `  • ${key}: ${issue.message}`
+      })
       .join('\n')
-    return { env: FALLBACK, valid: false, error: formatted }
-  }
-  return { env: result.data, valid: true, error: null }
-}
-
-const loaded = loadEnv()
-
-if (!loaded.valid) {
-  console.warn(
-    `[env] Environment variable validation failed:\n${loaded.error ?? ''}\n` +
-      `Supabase and Cloudinary features will not work until real values are provided in .env.local`,
-  )
-}
-
-/** Validated env — may contain fallback placeholders if vars are missing. */
-export const env = loaded.env
-
-/** Throws if env vars were not valid — call this inside the Supabase client factory (Step 3). */
-export function assertEnv(): void {
-  if (!loaded.valid) {
     throw new Error(
-      `Supabase and Cloudinary environment variables are not configured.\n` +
-        `Copy .env.example to .env.local and fill in your Supabase project URL, anon key, and Cloudinary cloud name.\n` +
-        (loaded.error ?? ''),
+      `Invalid or missing environment variables:\n${formatted}\n` +
+        `Copy .env.example to .env.local and provide valid VITE_* values.`,
     )
   }
+  return result.data
+}
+
+/**
+ * Returns validated `import.meta.env`, failing fast on missing or invalid keys.
+ */
+export function getEnv(): Env {
+  return parseEnv(import.meta.env)
 }

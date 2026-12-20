@@ -22,7 +22,9 @@ export function logError(error: unknown, context?: string): void {
 
 export function setupGlobalErrorHandlers(): void {
   window.addEventListener('error', (event) => {
-    const location = event.filename ? `${event.filename}:${String(event.lineno || 0)}:${String(event.colno || 0)}` : 'unknown'
+    const location = event.filename
+      ? `${event.filename}:${String(event.lineno || 0)}:${String(event.colno || 0)}`
+      : 'unknown'
     logError(event.error, `window.error: ${location}`)
   })
 

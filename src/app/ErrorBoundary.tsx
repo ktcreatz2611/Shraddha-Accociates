@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+
 import { logError } from '@/lib/logger'
 
 interface Props {

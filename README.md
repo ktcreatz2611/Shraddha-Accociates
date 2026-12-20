@@ -74,13 +74,13 @@ VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key
 VITE_CLOUDINARY_CLOUD_NAME=your-cloud-name
 
-# Edge Function secrets (never prefix with VITE_*)
+# Edge Function Secrets (Server Only — never prefix with VITE_)
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 CLOUDINARY_API_KEY=your-api-key
 CLOUDINARY_API_SECRET=your-api-secret
 BREVO_API_KEY=your-brevo-api-key
 TELEGRAM_BOT_TOKEN=your-telegram-bot-token
-TELEGRAM_GROUP_CHAT_ID=your-group-chat-id
+TELEGRAM_CHAT_ID=your-telegram-chat-id
 ```
 
 ## CI Pipeline
