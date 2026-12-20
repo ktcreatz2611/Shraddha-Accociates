@@ -39,7 +39,7 @@ export default tseslint.config(
 
   // Source files
   {
-    files: ['src/**/*.{ts,tsx}', 'e2e/**/*.ts'],
+    files: ['src/**/*.{ts,tsx}', 'e2e/**/*.ts', 'tests/**/*.ts'],
     ...jsxA11y.flatConfigs.recommended,
     plugins: {
       ...jsxA11y.flatConfigs.recommended.plugins,
@@ -84,6 +84,16 @@ export default tseslint.config(
       '@typescript-eslint/no-unsafe-member-access': 'off',
       '@typescript-eslint/no-unsafe-argument': 'off',
       '@typescript-eslint/no-deprecated': 'off',
+    },
+  },
+
+  // Generated Supabase database types (output of `supabase gen types typescript`)
+  {
+    files: ['src/types/database.ts'],
+    rules: {
+      '@typescript-eslint/consistent-type-definitions': 'off',
+      '@typescript-eslint/consistent-indexed-object-style': 'off',
+      '@typescript-eslint/no-redundant-type-constituents': 'off',
     },
   },
 

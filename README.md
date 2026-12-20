@@ -58,12 +58,34 @@ pnpm typecheck
 # Run unit tests
 pnpm test
 
+# Run local Supabase DB/RLS integration tests (requires Docker + local Supabase running)
+pnpm test:db
+
 # Run E2E tests
 pnpm test:e2e
 
 # Build production bundle
 pnpm build
 ```
+
+## Local Supabase & Dev Seed Accounts
+
+Start local Supabase (Docker required):
+
+```bash
+pnpm dlx supabase start
+pnpm dlx supabase db reset
+```
+
+`supabase/seed.sql` seeds local-dev-only `super_admin` test accounts (never use in production):
+
+| Partner      | Email                         | Dev Password      |
+| ------------ | ----------------------------- | ----------------- |
+| Naresh Kumar | `nareshkumareldeco@gmail.com` | `DevPartner!2026` |
+| Sanjay Singh | `spsanjaygaur@gmail.com`      | `DevPartner!2026` |
+| Rahul Kumar  | `rahuljumar@gmail.com`        | `DevPartner!2026` |
+
+See `docs/RLS-CONVENTIONS.md` for the RLS policy matrix and audit trigger documentation.
 
 ## Environment Variables
 
