@@ -17,6 +17,7 @@ export default tseslint.config(
       '.pnpmfile.cjs',
       'postcss.config.mjs',
       'dist-types/**',
+      'supabase/functions/**',
     ],
   },
 
@@ -39,7 +40,7 @@ export default tseslint.config(
 
   // Source files
   {
-    files: ['src/**/*.{ts,tsx}', 'e2e/**/*.ts', 'tests/**/*.ts'],
+    files: ['src/**/*.{ts,tsx}', 'e2e/**/*.ts', 'e2e-local/**/*.ts', 'tests/**/*.ts'],
     ...jsxA11y.flatConfigs.recommended,
     plugins: {
       ...jsxA11y.flatConfigs.recommended.plugins,

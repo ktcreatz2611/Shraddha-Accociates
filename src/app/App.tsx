@@ -3,6 +3,11 @@ import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { PublicLayout } from '@/components/layout/PublicLayout'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { AdminGuard } from '@/features/admin-auth/AdminGuard'
+import { AdminLoginPage } from '@/features/admin-auth/AdminLoginPage'
+import { AdminDashboardPage } from '@/features/admin-layout/AdminDashboardPage'
+import { AdminLayout } from '@/features/admin-layout/AdminLayout'
+import { AdminTeamPage } from '@/features/admin-team/AdminTeamPage'
 import { HomePage } from '@/features/home/HomePage'
 
 interface PlaceholderProps {
@@ -76,32 +81,6 @@ function ContactRoute() {
   )
 }
 
-function AdminLoginRoute() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
-      <StyledPlaceholder
-        testId="admin-login-route"
-        badge="Partner Portal"
-        heading="Admin Login — Shraddha Associates"
-        description="Authenticated multi-admin partner sign-in will be enabled once Supabase Auth and strict RLS policies are configured."
-      />
-    </div>
-  )
-}
-
-function AdminRoute() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
-      <StyledPlaceholder
-        testId="admin-route"
-        badge="Partner Portal"
-        heading="Admin Dashboard — Shraddha Associates"
-        description="Protected partner workspace for listing management, media uploads, lead routing, and immutable audit logs."
-      />
-    </div>
-  )
-}
-
 function NotFoundRoute() {
   return (
     <StyledPlaceholder
@@ -149,8 +128,27 @@ export function App() {
             </PublicLayout>
           }
         />
-        <Route path="/admin/login" element={<AdminLoginRoute />} />
-        <Route path="/admin" element={<AdminRoute />} />
+        <Route path="/admin/login" element={<AdminLoginPage />} />
+        <Route
+          path="/admin"
+          element={
+            <AdminGuard>
+              <AdminLayout>
+                <AdminDashboardPage />
+              </AdminLayout>
+            </AdminGuard>
+          }
+        />
+        <Route
+          path="/admin/team"
+          element={
+            <AdminGuard>
+              <AdminLayout>
+                <AdminTeamPage />
+              </AdminLayout>
+            </AdminGuard>
+          }
+        />
         <Route
           path="*"
           element={

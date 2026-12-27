@@ -8,7 +8,7 @@ test.describe('Smoke — Router', () => {
     { path: '/properties/test-slug', testId: 'property-detail-route', heading: /property detail/i },
     { path: '/contact', testId: 'contact-route', heading: /contact/i },
     { path: '/admin/login', testId: 'admin-login-route', heading: /admin login/i },
-    { path: '/admin', testId: 'admin-route', heading: /admin dashboard/i },
+    { path: '/admin', testId: 'admin-login-route', heading: /admin login/i },
   ]
 
   for (const route of routes) {

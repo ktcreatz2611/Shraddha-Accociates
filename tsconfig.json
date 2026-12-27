@@ -29,6 +29,6 @@
       "@/*": ["src/*"]
     }
   },
-  "include": ["src", "e2e", "tests"],
+  "include": ["src", "e2e", "e2e-local", "tests"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

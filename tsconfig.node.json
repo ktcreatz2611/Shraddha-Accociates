@@ -23,6 +23,7 @@
     "vitest.config.ts",
     "vitest.db.config.ts",
     "playwright.config.ts",
+    "playwright.local.config.ts",
     "eslint.config.ts",
     "tailwind.config.ts",
     "postcss.config.mjs"
