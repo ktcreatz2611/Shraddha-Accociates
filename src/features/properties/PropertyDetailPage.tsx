@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PropertyCalculators } from '@/features/calculators/PropertyCalculators'
+import { InquiryForm } from '@/features/inquiries/InquiryForm'
 import { fetchPublicPropertyBySlug } from '@/features/properties/api'
 import { PartnerContactCard } from '@/features/properties/PartnerContactCard'
 import { PropertyGallery } from '@/features/properties/PropertyGallery'
@@ -357,14 +358,26 @@ export function PropertyDetailPage() {
           />
         </div>
 
-        {/* Sticky Assigned Partner Contact Card */}
-        <aside className="lg:col-span-4">
+        {/* Assigned Partner Contact Card & Embedded Inquiry Form */}
+        <aside className="space-y-6 lg:col-span-4">
           <PartnerContactCard
             partner={property.partner}
             propertyTitle={property.title}
             propertySlug={property.slug}
             sector={property.sector_location}
             priceLabel={priceLabel}
+            sticky={false}
+          />
+
+          <InquiryForm
+            variant="compact"
+            defaultType="callback"
+            propertyId={property.id}
+            propertyTitle={property.title}
+            propertySlug={property.slug}
+            propertyAddress={property.address}
+            heading="Enquire About This Property"
+            subheading="Request a callback or book a guided site visit with our partner desk."
           />
         </aside>
       </div>

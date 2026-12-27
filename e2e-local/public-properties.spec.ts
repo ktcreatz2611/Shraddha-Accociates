@@ -52,7 +52,7 @@ test.describe('Public Property Explorer & Calculators (Local Supabase Full-Stack
     await page.getByTestId('property-card-alpha-1-sunlit-3bhk-apartment').click()
     await expect(page.getByTestId('property-detail-route')).toBeVisible({ timeout: 15_000 })
     await expect(
-      page.getByRole('heading', { name: /Sunlit 3BHK Corner Residence — Alpha-1/i }),
+      page.getByRole('heading', { name: /Sunlit 3BHK Corner Residence — Alpha-1/i, level: 1 }),
     ).toBeVisible()
 
     // Verify assigned partner from public_partner_contacts + wa.me link

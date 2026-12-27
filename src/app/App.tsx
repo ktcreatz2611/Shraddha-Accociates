@@ -18,6 +18,12 @@ const PropertyDetailPage = lazy(() =>
   })),
 )
 
+const ContactPage = lazy(() =>
+  import('@/features/inquiries/ContactPage').then((m) => ({
+    default: m.ContactPage,
+  })),
+)
+
 const AdminPropertiesListPage = lazy(() =>
   import('@/features/admin-properties/AdminPropertiesListPage').then((m) => ({
     default: m.AdminPropertiesListPage,
@@ -31,6 +37,11 @@ const AdminPropertyCreatePage = lazy(() =>
 const AdminPropertyEditPage = lazy(() =>
   import('@/features/admin-properties/AdminPropertyEditPage').then((m) => ({
     default: m.AdminPropertyEditPage,
+  })),
+)
+const AdminMessagesPage = lazy(() =>
+  import('@/features/admin-messages/AdminMessagesPage').then((m) => ({
+    default: m.AdminMessagesPage,
   })),
 )
 
@@ -98,17 +109,6 @@ function PublicDetailFallback() {
   )
 }
 
-function ContactRoute() {
-  return (
-    <StyledPlaceholder
-      testId="contact-route"
-      badge="Partner Consultation"
-      heading="Contact — Shraddha Associates"
-      description="Visit us at Office No. 216, 2nd Floor, MSX Tower-2, Alpha-1, Greater Noida, or reach Naresh Kumar (7838683434), Sanjay Singh (9899009222 / 9899668626), or Rahul Kumar (7903450833)."
-    />
-  )
-}
-
 function NotFoundRoute() {
   return (
     <StyledPlaceholder
@@ -154,7 +154,9 @@ export function App() {
           path="/contact"
           element={
             <PublicLayout>
-              <ContactRoute />
+              <Suspense fallback={<PublicDetailFallback />}>
+                <ContactPage />
+              </Suspense>
             </PublicLayout>
           }
         />
@@ -200,6 +202,18 @@ export function App() {
               <AdminLayout>
                 <Suspense fallback={<AdminRouteFallback />}>
                   <AdminPropertyEditPage />
+                </Suspense>
+              </AdminLayout>
+            </AdminGuard>
+          }
+        />
+        <Route
+          path="/admin/messages"
+          element={
+            <AdminGuard>
+              <AdminLayout>
+                <Suspense fallback={<AdminRouteFallback />}>
+                  <AdminMessagesPage />
                 </Suspense>
               </AdminLayout>
             </AdminGuard>

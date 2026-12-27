@@ -89,6 +89,26 @@ async function isCloudinaryFunctionConfigured(url: string): Promise<boolean> {
   }
 }
 
+/**
+ * Confirms `submit-inquiry` is reachable AND validates payloads (returns 400 on empty JSON `{}`).
+ */
+async function isSubmitInquiryConfigured(url: string): Promise<boolean> {
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Origin: 'http://127.0.0.1:4174',
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+      signal: AbortSignal.timeout(3000),
+    })
+    return res.status === 400
+  } catch {
+    return false
+  }
+}
+
 function terminateChildProcess(child: ChildProcess): void {
   if (child.exitCode !== null || !child.pid) return
   try {
@@ -130,13 +150,14 @@ function createTempEdgeEnvFile(): { envFilePath: string; cleanup: () => void } {
 export interface LocalEdgeFunctionsHandle {
   manageAdminUrl: string
   cloudinaryMediaUrl: string
+  submitInquiryUrl: string
   functionUrl: string
   stop: () => void
 }
 
 /**
- * Ensures both `manage-admin` and `cloudinary-media` Edge Functions are served on `apiUrl`
- * with local-only Cloudinary test env vars strictly inside the local test runtime.
+ * Ensures `manage-admin`, `cloudinary-media`, and `submit-inquiry` Edge Functions are served on
+ * `apiUrl` with local-only Cloudinary test env vars strictly inside the local test runtime.
  */
 export async function ensureLocalEdgeFunctions(
   apiUrl: string,
@@ -144,16 +165,19 @@ export async function ensureLocalEdgeFunctions(
   const base = apiUrl.replace(/\/$/, '')
   const manageAdminUrl = `${base}/functions/v1/manage-admin`
   const cloudinaryMediaUrl = `${base}/functions/v1/cloudinary-media`
+  const submitInquiryUrl = `${base}/functions/v1/submit-inquiry`
 
-  const [manageReady, cloudinaryReady] = await Promise.all([
+  const [manageReady, cloudinaryReady, submitReady] = await Promise.all([
     isOptionsReachable(manageAdminUrl),
     isCloudinaryFunctionConfigured(cloudinaryMediaUrl),
+    isSubmitInquiryConfigured(submitInquiryUrl),
   ])
 
-  if (manageReady && cloudinaryReady) {
+  if (manageReady && cloudinaryReady && submitReady) {
     return {
       manageAdminUrl,
       cloudinaryMediaUrl,
+      submitInquiryUrl,
       functionUrl: manageAdminUrl,
       stop: () => {
         // Already running externally with full configuration; leave it running.
@@ -207,14 +231,16 @@ export async function ensureLocalEdgeFunctions(
         `supabase functions serve exited prematurely (code ${String(child.exitCode)}): ${outputBuf.trim()}`,
       )
     }
-    const [mOk, cOk] = await Promise.all([
+    const [mOk, cOk, sOk] = await Promise.all([
       isOptionsReachable(manageAdminUrl),
       isCloudinaryFunctionConfigured(cloudinaryMediaUrl),
+      isSubmitInquiryConfigured(submitInquiryUrl),
     ])
-    if (mOk && cOk) {
+    if (mOk && cOk && sOk) {
       return {
         manageAdminUrl,
         cloudinaryMediaUrl,
+        submitInquiryUrl,
         functionUrl: manageAdminUrl,
         stop: () => {
           terminateChildProcess(child)
@@ -228,7 +254,7 @@ export async function ensureLocalEdgeFunctions(
   terminateChildProcess(child)
   tempEnv.cleanup()
   throw new Error(
-    `Timed out waiting for local Edge Functions (${manageAdminUrl}, ${cloudinaryMediaUrl})\n${outputBuf.trim()}`,
+    `Timed out waiting for local Edge Functions (${manageAdminUrl}, ${cloudinaryMediaUrl}, ${submitInquiryUrl})\n${outputBuf.trim()}`,
   )
 }
 

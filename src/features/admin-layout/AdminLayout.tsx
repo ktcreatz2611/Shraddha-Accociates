@@ -1,4 +1,13 @@
-import { Building2, LayoutDashboard, LogOut, Menu, ShieldCheck, Users } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import {
+  Building2,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquare,
+  ShieldCheck,
+  Users,
+} from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 
@@ -8,11 +17,17 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
 import { useAuth } from '@/features/admin-auth/auth-context'
+import {
+  ADMIN_NEW_INQUIRY_COUNT_KEY,
+  fetchNewInquiryCount,
+} from '@/features/admin-messages/api'
+import { useInquiriesRealtime } from '@/features/admin-messages/useInquiriesRealtime'
 import { cn } from '@/lib/cn'
 
 const ADMIN_NAV_ITEMS = [
   { to: '/admin', label: 'Dashboard Overview', icon: LayoutDashboard, end: true },
   { to: '/admin/properties', label: 'Properties', icon: Building2, end: false },
+  { to: '/admin/messages', label: 'Messages & Visits', icon: MessageSquare, end: false },
   { to: '/admin/team', label: 'Partner Team', icon: Users, end: false },
 ] as const
 
@@ -29,10 +44,20 @@ function formatRoleLabel(role: 'super_admin' | 'partner_admin'): string {
  * Displays ONLY real implemented routes (Dashboard Overview and Partner Team).
  */
 export function AdminLayout({ children }: AdminLayoutProps) {
-  const { profile, signOut } = useAuth()
+  const { status, profile, signOut } = useAuth()
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
+
+  const isAuthenticated = status === 'authenticated'
+  useInquiriesRealtime(isAuthenticated)
+
+  const { data: newInquiryCount = 0 } = useQuery({
+    queryKey: ADMIN_NEW_INQUIRY_COUNT_KEY,
+    queryFn: fetchNewInquiryCount,
+    enabled: isAuthenticated,
+    staleTime: 30_000,
+  })
 
   async function handleSignOut() {
     setIsSigningOut(true)
@@ -81,7 +106,16 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 }
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
+                <span className="flex-1 truncate">{item.label}</span>
+                {item.to === '/admin/messages' && newInquiryCount > 0 ? (
+                  <span
+                    data-testid="admin-messages-unread-badge"
+                    aria-label={`${String(newInquiryCount)} new inquiries`}
+                    className="inline-flex min-w-6 items-center justify-center rounded-full bg-alabaster px-1.5 py-0.5 text-xs font-bold text-navy"
+                  >
+                    {newInquiryCount > 99 ? '99+' : String(newInquiryCount)}
+                  </span>
+                ) : null}
               </NavLink>
             )
           })}
@@ -141,7 +175,15 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                           }
                         >
                           <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                          <span>{item.label}</span>
+                          <span className="flex-1">{item.label}</span>
+                          {item.to === '/admin/messages' && newInquiryCount > 0 ? (
+                            <span
+                              aria-label={`${String(newInquiryCount)} new inquiries`}
+                              className="inline-flex min-w-6 items-center justify-center rounded-full bg-navy px-1.5 py-0.5 text-xs font-bold text-alabaster dark:bg-[#EE9258] dark:text-[#0F1E36]"
+                            >
+                              {newInquiryCount > 99 ? '99+' : String(newInquiryCount)}
+                            </span>
+                          ) : null}
                         </NavLink>
                       )
                     })}

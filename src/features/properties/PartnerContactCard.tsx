@@ -27,6 +27,7 @@ interface PartnerContactCardProps {
   propertySlug: string
   sector: string
   priceLabel: string
+  sticky?: boolean
 }
 
 /**
@@ -40,6 +41,7 @@ export function PartnerContactCard({
   propertySlug,
   sector,
   priceLabel,
+  sticky = true,
 }: PartnerContactCardProps) {
   const [copiedState, setCopiedState] = useState<'idle' | 'copied' | 'error'>('idle')
 
@@ -74,7 +76,10 @@ export function PartnerContactCard({
   }
 
   return (
-    <Card data-testid="partner-contact-card" className="lg:sticky lg:top-24">
+    <Card
+      data-testid="partner-contact-card"
+      className={sticky ? 'lg:sticky lg:top-24' : undefined}
+    >
       <CardHeader className="border-b border-border-subtle pb-4">
         <div className="flex items-center justify-between gap-2">
           <Badge variant="gold">

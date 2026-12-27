@@ -12,6 +12,7 @@ interface SheetContentProps extends ComponentPropsWithoutRef<typeof Dialog.Conte
   children: ReactNode
   title: string
   description?: string
+  closeLabel?: string
 }
 
 /**
@@ -22,6 +23,7 @@ export function SheetContent({
   className,
   title,
   description,
+  closeLabel = 'Close navigation menu',
   ...props
 }: SheetContentProps) {
   return (
@@ -39,7 +41,7 @@ export function SheetContent({
             {title}
           </Dialog.Title>
           <Dialog.Close
-            aria-label="Close navigation menu"
+            aria-label={closeLabel}
             className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-border-subtle bg-muted text-ink transition-colors hover:border-border-strong cursor-pointer"
           >
             <X className="h-5 w-5" aria-hidden="true" />

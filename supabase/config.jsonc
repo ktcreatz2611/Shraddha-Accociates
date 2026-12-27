@@ -502,6 +502,9 @@
     },
     "cloudinary-media": {
       "verify_jwt": false
+    },
+    "submit-inquiry": {
+      "verify_jwt": false
     }
   }
 }
