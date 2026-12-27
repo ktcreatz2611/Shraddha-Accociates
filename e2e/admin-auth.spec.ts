@@ -51,6 +51,19 @@ test.describe('Admin Auth (Offline E2E)', () => {
     await page.getByTestId('theme-toggle').click()
     await expect(page.locator('html')).toHaveClass(/dark/)
 
+    // Wait for CSS `transition-colors` (150ms) to finish before axe samples computed colors.
+    await page.evaluate(async () => {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            resolve()
+          })
+        })
+      })
+      const animations = document.getAnimations()
+      await Promise.allSettled(animations.map((animation) => animation.finished))
+    })
+
     const darkAxe = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
       .analyze()
