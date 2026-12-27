@@ -2,6 +2,18 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 test.describe('Homepage & Design System', () => {
+  test.beforeEach(async ({ page }) => {
+    // Intercept placeholder Supabase REST requests in offline CI so Featured Listings degrades cleanly with zero console errors
+    await page.route('https://placeholder.supabase.co/rest/v1/**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'content-range': '0-0/0' },
+        body: JSON.stringify([]),
+      })
+    })
+  })
+
   test('renders hero, verified office address, and all 3 partner contacts with zero console/page errors', async ({
     page,
   }) => {

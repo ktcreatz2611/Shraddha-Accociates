@@ -1,14 +1,24 @@
-export type TransactionType = 'sale' | 'purchase' | 'rent'
-export type PropertyCategory = 'residential' | 'commercial' | 'industrial'
-export type PropertyStatus = 'draft' | 'available' | 'reserved' | 'sold' | 'rented'
-export type MediaType = 'photo' | 'floor_plan' | 'panorama_360'
-export type UnitLayoutPreset = '2bhk' | '3bhk' | '4bhk' | 'commercial_shop' | 'industrial_plot'
+import type {
+  MediaType,
+  PropertyCategory,
+  PropertyStatus,
+  ThreeDConfig,
+  TransactionType,
+} from '@/lib/propertyFormat'
 
-export interface ThreeDConfig {
-  tower_floors: number
-  highlighted_floor: number
-  unit_layout_preset: UnitLayoutPreset
-}
+export {
+  CATEGORY_LABELS,
+  MEDIA_TYPE_LABELS,
+  type MediaType,
+  type PropertyCategory,
+  type PropertyStatus,
+  STATUS_LABELS,
+  type ThreeDConfig,
+  TRANSACTION_LABELS,
+  type TransactionType,
+  UNIT_LAYOUT_PRESET_OPTIONS,
+  type UnitLayoutPreset,
+} from '@/lib/propertyFormat'
 
 export interface PropertyMediaRecord {
   id: string
@@ -112,40 +122,3 @@ export const FACING_OPTIONS = [
   'West',
   'North-West',
 ] as const
-
-export const UNIT_LAYOUT_PRESET_OPTIONS: readonly {
-  value: UnitLayoutPreset
-  label: string
-}[] = [
-  { value: '2bhk', label: '2BHK Floor Plate' },
-  { value: '3bhk', label: '3BHK Floor Plate' },
-  { value: '4bhk', label: '4BHK Floor Plate' },
-  { value: 'commercial_shop', label: 'Commercial Shop / Office' },
-  { value: 'industrial_plot', label: 'Industrial Plot / Shed' },
-]
-
-export const TRANSACTION_LABELS: Record<TransactionType, string> = {
-  sale: 'Sale',
-  purchase: 'Purchase',
-  rent: 'Rent',
-}
-
-export const CATEGORY_LABELS: Record<PropertyCategory, string> = {
-  residential: 'Residential',
-  commercial: 'Commercial',
-  industrial: 'Industrial',
-}
-
-export const STATUS_LABELS: Record<PropertyStatus, string> = {
-  draft: 'Draft',
-  available: 'Available',
-  reserved: 'Reserved',
-  sold: 'Sold',
-  rented: 'Rented',
-}
-
-export const MEDIA_TYPE_LABELS: Record<MediaType, string> = {
-  photo: 'Photos',
-  floor_plan: 'Floor Plans',
-  panorama_360: '360° Panoramas',
-}

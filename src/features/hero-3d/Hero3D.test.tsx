@@ -4,7 +4,7 @@ import { Children, isValidElement, type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Hero3D } from '@/features/hero-3d/Hero3D'
-import * as webglSupport from '@/features/hero-3d/webglSupport'
+import * as webglSupport from '@/lib/webglSupport'
 
 const orbitControlsSpy = vi.fn()
 

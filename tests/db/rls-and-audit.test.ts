@@ -203,6 +203,49 @@ describe('Supabase Schema, Strict RLS & Immutable Audit Triggers', () => {
     expect(auditErr).not.toBeNull()
   })
 
+  it('anon can fetch a published property by slug with ordered media and public_partner_contacts, while draft slug returns zero rows', async () => {
+    const publishedSlug = 'alpha-1-sunlit-3bhk-apartment'
+    const draftSlug = 'gamma-2-upcoming-villa-draft'
+
+    const { data: publishedRow, error: pubErr } = await anonClient
+      .from('properties')
+      .select('id, slug, status, assigned_partner_id')
+      .eq('slug', publishedSlug)
+      .neq('status', 'draft')
+      .maybeSingle()
+
+    expect(pubErr).toBeNull()
+    expect(publishedRow?.slug).toBe(publishedSlug)
+    expect(publishedRow?.assigned_partner_id).toBeTruthy()
+
+    const { data: mediaRows, error: mediaErr } = await anonClient
+      .from('property_media')
+      .select('id, property_id, sort_order, secure_url')
+      .eq('property_id', publishedRow?.id ?? '')
+      .order('sort_order', { ascending: true })
+
+    expect(mediaErr).toBeNull()
+    expect((mediaRows ?? []).length).toBeGreaterThanOrEqual(1)
+
+    const { data: partnerRow, error: partnerErr } = await anonClient
+      .from('public_partner_contacts')
+      .select('id, full_name, phones, email')
+      .eq('id', publishedRow?.assigned_partner_id ?? '')
+      .maybeSingle()
+
+    expect(partnerErr).toBeNull()
+    expect(partnerRow?.full_name).toBe('Naresh Kumar')
+    expect(partnerRow?.phones).toContain('7838683434')
+
+    const { data: draftRows, error: draftErr } = await anonClient
+      .from('properties')
+      .select('id, slug')
+      .eq('slug', draftSlug)
+
+    expect(draftErr).toBeNull()
+    expect(draftRows).toEqual([])
+  })
+
   it('anon cannot mutate properties or property_media, but can insert inquiries and property_alerts without creating inquiry audit rows', async () => {
     const { error: insertPropErr } = await anonClient.from('properties').insert({
       slug: `anon-blocked-${String(Date.now())}`,

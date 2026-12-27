@@ -2,10 +2,23 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 test.describe('Smoke — Router', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('https://placeholder.supabase.co/rest/v1/**', async (route) => {
+      const accept = route.request().headers().accept ?? ''
+      const isSingleObject = accept.includes('application/vnd.pgrst.object+json')
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { 'content-range': '0-0/0' },
+        body: isSingleObject ? 'null' : '[]',
+      })
+    })
+  })
+
   const routes = [
-    { path: '/', testId: 'home-route', heading: /home/i },
+    { path: '/', testId: 'home-route', heading: /modern homes/i },
     { path: '/properties', testId: 'properties-route', heading: /properties/i },
-    { path: '/properties/test-slug', testId: 'property-detail-route', heading: /property detail/i },
+    { path: '/properties/test-slug', testId: 'property-not-found', heading: /property not found/i },
     { path: '/contact', testId: 'contact-route', heading: /contact/i },
     { path: '/admin/login', testId: 'admin-login-route', heading: /admin login/i },
     { path: '/admin', testId: 'admin-login-route', heading: /admin login/i },
@@ -15,7 +28,7 @@ test.describe('Smoke — Router', () => {
     test(`${route.path} renders correct placeholder`, async ({ page }) => {
       await page.goto(route.path)
       await expect(page.getByTestId(route.testId)).toBeVisible()
-      await expect(page.getByRole('heading', { name: route.heading })).toBeVisible()
+      await expect(page.getByRole('heading', { name: route.heading, level: 1 })).toBeVisible()
     })
   }
 

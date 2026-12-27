@@ -5,10 +5,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Hero3DFallback } from '@/features/hero-3d/Hero3DFallback'
 import { getTowerZoneById, TOWER_ZONES, type TowerZoneId } from '@/features/hero-3d/towerZones'
-import { usePrefersReducedMotion } from '@/features/hero-3d/usePrefersReducedMotion'
-import { isWebGLAvailable } from '@/features/hero-3d/webglSupport'
 import { cn } from '@/lib/cn'
 import { logError } from '@/lib/logger'
+import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion'
+import { isWebGLAvailable } from '@/lib/webglSupport'
 
 const LazyTowerCanvas = lazy(() => import('@/features/hero-3d/TowerCanvas'))
 

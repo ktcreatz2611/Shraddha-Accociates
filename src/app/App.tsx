@@ -10,6 +10,13 @@ import { AdminDashboardPage } from '@/features/admin-layout/AdminDashboardPage'
 import { AdminLayout } from '@/features/admin-layout/AdminLayout'
 import { AdminTeamPage } from '@/features/admin-team/AdminTeamPage'
 import { HomePage } from '@/features/home/HomePage'
+import { PropertiesExplorerPage } from '@/features/properties/PropertiesExplorerPage'
+
+const PropertyDetailPage = lazy(() =>
+  import('@/features/properties/PropertyDetailPage').then((m) => ({
+    default: m.PropertyDetailPage,
+  })),
+)
 
 const AdminPropertiesListPage = lazy(() =>
   import('@/features/admin-properties/AdminPropertiesListPage').then((m) => ({
@@ -77,27 +84,17 @@ function StyledPlaceholder({
   )
 }
 
-function PropertiesRoute() {
+function PublicDetailFallback() {
   return (
-    <StyledPlaceholder
-      testId="properties-route"
-      badge="Catalog Coming Soon"
-      heading="Properties — Shraddha Associates"
-      description="Verified residential, commercial, and industrial listings across Greater Noida will appear here once database connectivity and media pipelines are enabled."
-    />
-  )
-}
-
-function PropertyDetailRoute() {
-  return (
-    <StyledPlaceholder
-      testId="property-detail-route"
-      badge="3D Unit Explorer"
-      heading="Property Detail — Shraddha Associates"
-      description="Interactive floor plates, 360° panoramas, EMI calculators, and downloadable brochures will be available on each verified listing."
-      backLabel="Back to Properties"
-      backTo="/properties"
-    />
+    <main
+      role="status"
+      aria-live="polite"
+      className="mx-auto min-h-[70vh] max-w-7xl space-y-6 px-4 py-10 sm:px-6 lg:px-8"
+    >
+      <div className="h-8 w-64 animate-pulse rounded-xl bg-muted" />
+      <div className="aspect-[16/9] w-full animate-pulse rounded-2xl bg-muted/70" />
+      <span className="sr-only">Loading property details…</span>
+    </main>
   )
 }
 
@@ -139,7 +136,7 @@ export function App() {
           path="/properties"
           element={
             <PublicLayout>
-              <PropertiesRoute />
+              <PropertiesExplorerPage />
             </PublicLayout>
           }
         />
@@ -147,7 +144,9 @@ export function App() {
           path="/properties/:slug"
           element={
             <PublicLayout>
-              <PropertyDetailRoute />
+              <Suspense fallback={<PublicDetailFallback />}>
+                <PropertyDetailPage />
+              </Suspense>
             </PublicLayout>
           }
         />

@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Hero3D } from '@/features/hero-3d/Hero3D'
+import { FeaturedPropertiesStrip } from '@/features/properties/FeaturedPropertiesStrip'
 
 const SERVICES = [
   {
@@ -116,6 +117,9 @@ export function HomePage() {
           <Hero3D />
         </div>
       </section>
+
+      {/* Live Featured Properties Strip */}
+      <FeaturedPropertiesStrip />
 
       {/* Services Trio */}
       <section
