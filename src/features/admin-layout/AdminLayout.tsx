@@ -1,4 +1,4 @@
-import { LayoutDashboard, LogOut, Menu, ShieldCheck, Users } from 'lucide-react'
+import { Building2, LayoutDashboard, LogOut, Menu, ShieldCheck, Users } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 
@@ -12,6 +12,7 @@ import { cn } from '@/lib/cn'
 
 const ADMIN_NAV_ITEMS = [
   { to: '/admin', label: 'Dashboard Overview', icon: LayoutDashboard, end: true },
+  { to: '/admin/properties', label: 'Properties', icon: Building2, end: false },
   { to: '/admin/team', label: 'Partner Team', icon: Users, end: false },
 ] as const
 

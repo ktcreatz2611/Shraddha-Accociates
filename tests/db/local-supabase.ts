@@ -1,10 +1,24 @@
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 
 export interface LocalSupabaseCredentials {
   API_URL: string
   ANON_KEY: string
   SERVICE_ROLE_KEY: string
 }
+
+/**
+ * Local-only dummy Cloudinary runtime settings injected strictly into
+ * `supabase functions serve --env-file <tmp>` during automated local tests.
+ * Never used in production and never written into the repository or `.env*`.
+ */
+export const LOCAL_TEST_CLOUDINARY = {
+  cloudName: 'local-dev-cloud',
+  apiKey: 'local-test-api-key',
+  apiSecret: 'local-test-api-secret-value',
+} as const
 
 /**
  * Reads local Supabase credentials dynamically from `pnpm dlx supabase status -o json`.
@@ -41,7 +55,7 @@ export function getLocalSupabaseCredentials(): LocalSupabaseCredentials {
   }
 }
 
-async function isEdgeFunctionReachable(url: string): Promise<boolean> {
+async function isOptionsReachable(url: string): Promise<boolean> {
   try {
     const res = await fetch(url, {
       method: 'OPTIONS',
@@ -49,6 +63,27 @@ async function isEdgeFunctionReachable(url: string): Promise<boolean> {
       signal: AbortSignal.timeout(3000),
     })
     return res.status === 204 || res.status === 200
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Confirms `cloudinary-media` is both reachable AND configured with env vars.
+ * Unauthenticated POST returns 401 when configured, 404 if missing, 500 if secrets absent.
+ */
+async function isCloudinaryFunctionConfigured(url: string): Promise<boolean> {
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Origin: 'http://127.0.0.1:4174',
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+      signal: AbortSignal.timeout(3000),
+    })
+    return res.status === 401
   } catch {
     return false
   }
@@ -69,30 +104,88 @@ function terminateChildProcess(child: ChildProcess): void {
   }
 }
 
-/**
- * Ensures the local `manage-admin` Edge Function is reachable on `API_URL`.
- * If not already served, starts `supabase functions serve` and returns a cleanup callback.
- */
-export async function ensureManageAdminFunction(apiUrl: string): Promise<{
+function createTempEdgeEnvFile(): { envFilePath: string; cleanup: () => void } {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'shraddha-edge-env-'))
+  const envFilePath = path.join(dir, 'functions.env')
+  const contents = [
+    `CLOUDINARY_CLOUD_NAME=${LOCAL_TEST_CLOUDINARY.cloudName}`,
+    `CLOUDINARY_API_KEY=${LOCAL_TEST_CLOUDINARY.apiKey}`,
+    `CLOUDINARY_API_SECRET=${LOCAL_TEST_CLOUDINARY.apiSecret}`,
+    'CLOUDINARY_LOCAL_TEST_BYPASS=true',
+    '',
+  ].join('\n')
+  writeFileSync(envFilePath, contents, { encoding: 'utf8', mode: 0o600 })
+  return {
+    envFilePath,
+    cleanup: () => {
+      try {
+        rmSync(dir, { recursive: true, force: true })
+      } catch {
+        // Temp directory may already be removed.
+      }
+    },
+  }
+}
+
+export interface LocalEdgeFunctionsHandle {
+  manageAdminUrl: string
+  cloudinaryMediaUrl: string
   functionUrl: string
   stop: () => void
-}> {
-  const functionUrl = `${apiUrl.replace(/\/$/, '')}/functions/v1/manage-admin`
+}
 
-  if (await isEdgeFunctionReachable(functionUrl)) {
+/**
+ * Ensures both `manage-admin` and `cloudinary-media` Edge Functions are served on `apiUrl`
+ * with local-only Cloudinary test env vars strictly inside the local test runtime.
+ */
+export async function ensureLocalEdgeFunctions(
+  apiUrl: string,
+): Promise<LocalEdgeFunctionsHandle> {
+  const base = apiUrl.replace(/\/$/, '')
+  const manageAdminUrl = `${base}/functions/v1/manage-admin`
+  const cloudinaryMediaUrl = `${base}/functions/v1/cloudinary-media`
+
+  const [manageReady, cloudinaryReady] = await Promise.all([
+    isOptionsReachable(manageAdminUrl),
+    isCloudinaryFunctionConfigured(cloudinaryMediaUrl),
+  ])
+
+  if (manageReady && cloudinaryReady) {
     return {
-      functionUrl,
+      manageAdminUrl,
+      cloudinaryMediaUrl,
+      functionUrl: manageAdminUrl,
       stop: () => {
-        // Already running externally; leave it running.
+        // Already running externally with full configuration; leave it running.
       },
     }
   }
 
+  // Replace stale edge runtime container (e.g. missing cloudinary-media or local env vars).
+  try {
+    execFileSync('docker', ['rm', '-f', 'supabase_edge_runtime_Shraddha_Associates'], {
+      stdio: 'ignore',
+    })
+  } catch {
+    // Container may not exist yet.
+  }
+
+  const tempEnv = createTempEdgeEnvFile()
   const isWin = process.platform === 'win32'
   const cmd = isWin ? (process.env.ComSpec ?? 'cmd.exe') : 'pnpm'
   const args = isWin
-    ? ['/c', 'pnpm', 'dlx', 'supabase', 'functions', 'serve', 'manage-admin', '--no-verify-jwt']
-    : ['dlx', 'supabase', 'functions', 'serve', 'manage-admin', '--no-verify-jwt']
+    ? [
+        '/c',
+        'pnpm',
+        'dlx',
+        'supabase',
+        'functions',
+        'serve',
+        '--no-verify-jwt',
+        '--env-file',
+        tempEnv.envFilePath,
+      ]
+    : ['dlx', 'supabase', 'functions', 'serve', '--no-verify-jwt', '--env-file', tempEnv.envFilePath]
 
   const child = spawn(cmd, args, {
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -109,23 +202,46 @@ export async function ensureManageAdminFunction(apiUrl: string): Promise<{
   const deadline = Date.now() + 90_000
   while (Date.now() < deadline) {
     if (child.exitCode !== null) {
+      tempEnv.cleanup()
       throw new Error(
         `supabase functions serve exited prematurely (code ${String(child.exitCode)}): ${outputBuf.trim()}`,
       )
     }
-    if (await isEdgeFunctionReachable(functionUrl)) {
+    const [mOk, cOk] = await Promise.all([
+      isOptionsReachable(manageAdminUrl),
+      isCloudinaryFunctionConfigured(cloudinaryMediaUrl),
+    ])
+    if (mOk && cOk) {
       return {
-        functionUrl,
+        manageAdminUrl,
+        cloudinaryMediaUrl,
+        functionUrl: manageAdminUrl,
         stop: () => {
           terminateChildProcess(child)
+          tempEnv.cleanup()
         },
       }
     }
-    await new Promise((resolve) => setTimeout(resolve, 500))
+    await new Promise((resolve) => setTimeout(resolve, 750))
   }
 
   terminateChildProcess(child)
+  tempEnv.cleanup()
   throw new Error(
-    `Timed out waiting for local manage-admin Edge Function at ${functionUrl}\n${outputBuf.trim()}`,
+    `Timed out waiting for local Edge Functions (${manageAdminUrl}, ${cloudinaryMediaUrl})\n${outputBuf.trim()}`,
   )
+}
+
+/**
+ * Backwards-compatible wrapper for existing Step 4 tests; serves both local Edge Functions.
+ */
+export async function ensureManageAdminFunction(apiUrl: string): Promise<{
+  functionUrl: string
+  stop: () => void
+}> {
+  const handle = await ensureLocalEdgeFunctions(apiUrl)
+  return {
+    functionUrl: handle.manageAdminUrl,
+    stop: handle.stop,
+  }
 }

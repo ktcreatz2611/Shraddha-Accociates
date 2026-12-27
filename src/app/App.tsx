@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 
 import { PublicLayout } from '@/components/layout/PublicLayout'
@@ -9,6 +10,36 @@ import { AdminDashboardPage } from '@/features/admin-layout/AdminDashboardPage'
 import { AdminLayout } from '@/features/admin-layout/AdminLayout'
 import { AdminTeamPage } from '@/features/admin-team/AdminTeamPage'
 import { HomePage } from '@/features/home/HomePage'
+
+const AdminPropertiesListPage = lazy(() =>
+  import('@/features/admin-properties/AdminPropertiesListPage').then((m) => ({
+    default: m.AdminPropertiesListPage,
+  })),
+)
+const AdminPropertyCreatePage = lazy(() =>
+  import('@/features/admin-properties/AdminPropertyCreatePage').then((m) => ({
+    default: m.AdminPropertyCreatePage,
+  })),
+)
+const AdminPropertyEditPage = lazy(() =>
+  import('@/features/admin-properties/AdminPropertyEditPage').then((m) => ({
+    default: m.AdminPropertyEditPage,
+  })),
+)
+
+function AdminRouteFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-[40vh] flex-col gap-4 py-8"
+    >
+      <div className="h-10 w-56 animate-pulse rounded-xl bg-muted" />
+      <div className="h-48 w-full animate-pulse rounded-2xl bg-muted/70" />
+      <span className="sr-only">Loading admin properties view…</span>
+    </div>
+  )
+}
 
 interface PlaceholderProps {
   testId: string
@@ -135,6 +166,42 @@ export function App() {
             <AdminGuard>
               <AdminLayout>
                 <AdminDashboardPage />
+              </AdminLayout>
+            </AdminGuard>
+          }
+        />
+        <Route
+          path="/admin/properties"
+          element={
+            <AdminGuard>
+              <AdminLayout>
+                <Suspense fallback={<AdminRouteFallback />}>
+                  <AdminPropertiesListPage />
+                </Suspense>
+              </AdminLayout>
+            </AdminGuard>
+          }
+        />
+        <Route
+          path="/admin/properties/new"
+          element={
+            <AdminGuard>
+              <AdminLayout>
+                <Suspense fallback={<AdminRouteFallback />}>
+                  <AdminPropertyCreatePage />
+                </Suspense>
+              </AdminLayout>
+            </AdminGuard>
+          }
+        />
+        <Route
+          path="/admin/properties/:id/edit"
+          element={
+            <AdminGuard>
+              <AdminLayout>
+                <Suspense fallback={<AdminRouteFallback />}>
+                  <AdminPropertyEditPage />
+                </Suspense>
               </AdminLayout>
             </AdminGuard>
           }

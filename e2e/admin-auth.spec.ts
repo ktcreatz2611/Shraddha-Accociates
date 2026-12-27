@@ -2,16 +2,14 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
 test.describe('Admin Auth (Offline E2E)', () => {
-  test('redirects unauthenticated visitors from /admin and /admin/team to /admin/login', async ({
+  test('redirects unauthenticated visitors from /admin, /admin/properties, /admin/properties/new, and /admin/team to /admin/login', async ({
     page,
   }) => {
-    await page.goto('/admin')
-    await expect(page).toHaveURL(/\/admin\/login$/)
-    await expect(page.getByTestId('admin-login-route')).toBeVisible()
-
-    await page.goto('/admin/team')
-    await expect(page).toHaveURL(/\/admin\/login$/)
-    await expect(page.getByTestId('admin-login-route')).toBeVisible()
+    for (const route of ['/admin', '/admin/properties', '/admin/properties/new', '/admin/team']) {
+      await page.goto(route)
+      await expect(page).toHaveURL(/\/admin\/login$/)
+      await expect(page.getByTestId('admin-login-route')).toBeVisible()
+    }
   })
 
   test('renders login form with Zod inline validation errors and Back to Public Website link', async ({
