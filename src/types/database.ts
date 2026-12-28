@@ -449,6 +449,18 @@ export type Database = {
     }
     Functions: {
       current_admin_profile_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_free_tier_health: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          admin_audit_logs_count: number
+          admin_profiles_count: number
+          db_size_bytes: number
+          inquiries_count: number
+          properties_count: number
+          property_alerts_count: number
+          property_media_count: number
+        }[]
+      }
       is_active_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
     }

@@ -12,6 +12,7 @@ import {
   ADMIN_PROPERTIES_QUERY_KEY,
   fetchActivePartners,
   fetchPropertyById,
+  invokeMatchPropertyAlerts,
   propertyDetailQueryKey,
   updateProperty,
 } from '@/features/admin-properties/api'
@@ -41,13 +42,22 @@ export function AdminPropertyEditPage() {
   })
 
   const updateMutation = useMutation({
-    mutationFn: async (values: PropertyFormValues) =>
-      updateProperty(propertyId, values, profile?.id ?? null),
-    onSuccess: (updated) => {
+    mutationFn: async (values: PropertyFormValues) => {
+      const previousStatus = propertyQuery.data?.status
+      const updated = await updateProperty(propertyId, values, profile?.id ?? null)
+      return {
+        updated,
+        becameAvailable: previousStatus !== 'available' && updated.status === 'available',
+      }
+    },
+    onSuccess: ({ updated, becameAvailable }) => {
       setServerError(null)
       setSavedNotice(`Saved changes to "${updated.title}".`)
       queryClient.setQueryData(propertyDetailQueryKey(propertyId), updated)
       void queryClient.invalidateQueries({ queryKey: ADMIN_PROPERTIES_QUERY_KEY })
+      if (becameAvailable) {
+        void invokeMatchPropertyAlerts(updated.id)
+      }
     },
     onError: (err: Error) => {
       setSavedNotice(null)

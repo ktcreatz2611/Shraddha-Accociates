@@ -2,6 +2,8 @@ import {
   CalendarCheck,
   Check,
   Copy,
+  FileDown,
+  Loader2,
   MapPin,
   MessageCircle,
   Phone,
@@ -15,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { PublicPartnerContact } from '@/features/properties/types'
 import { DEFAULT_OFFICE_CONTACTS, OFFICE_ADDRESS } from '@/lib/constants'
+import type { PdfBrochureProperty } from '@/lib/pdfBrochure'
 import {
   buildPropertyWhatsAppMessage,
   buildTelHref,
@@ -28,6 +31,7 @@ interface PartnerContactCardProps {
   sector: string
   priceLabel: string
   sticky?: boolean
+  brochureData?: Omit<PdfBrochureProperty, 'liveUrl' | 'partnerName' | 'partnerPhone'>
 }
 
 /**
@@ -42,8 +46,11 @@ export function PartnerContactCard({
   sector,
   priceLabel,
   sticky = true,
+  brochureData,
 }: PartnerContactCardProps) {
   const [copiedState, setCopiedState] = useState<'idle' | 'copied' | 'error'>('idle')
+  const [pdfState, setPdfState] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [pdfError, setPdfError] = useState<string | null>(null)
 
   const primaryContact =
     partner && partner.phones.length > 0 ? partner : DEFAULT_OFFICE_CONTACTS[0]
@@ -72,6 +79,27 @@ export function PartnerContactCard({
       window.setTimeout(() => {
         setCopiedState('idle')
       }, 3000)
+    }
+  }
+
+  const handleDownloadPdf = async () => {
+    if (!brochureData) return
+    setPdfState('loading')
+    setPdfError(null)
+    try {
+      const { generatePropertyBrochurePdf } = await import('@/lib/pdfBrochure')
+      await generatePropertyBrochurePdf({
+        ...brochureData,
+        liveUrl: window.location.href,
+        partnerName: primaryContact?.full_name ?? 'Shraddha Associates',
+        partnerPhone: primaryPhone,
+      })
+      setPdfState('idle')
+    } catch (err: unknown) {
+      setPdfState('error')
+      setPdfError(
+        err instanceof Error ? err.message : 'Unable to generate PDF brochure right now.',
+      )
     }
   }
 
@@ -132,6 +160,38 @@ export function PartnerContactCard({
               <span>Schedule a Visit</span>
             </Link>
           </Button>
+
+          {brochureData ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full"
+              disabled={pdfState === 'loading'}
+              onClick={() => {
+                void handleDownloadPdf()
+              }}
+              data-testid="download-pdf-brochure-button"
+            >
+              {pdfState === 'loading' ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>Generating PDF…</span>
+                </>
+              ) : (
+                <>
+                  <FileDown className="h-4 w-4" aria-hidden="true" />
+                  <span>Download PDF Brochure</span>
+                </>
+              )}
+            </Button>
+          ) : null}
+
+          {pdfState === 'error' && pdfError ? (
+            <p role="alert" className="text-center text-xs text-danger">
+              {pdfError}
+            </p>
+          ) : null}
         </div>
 
         {/* All Phones for Assigned Partner or Default Office Directory */}

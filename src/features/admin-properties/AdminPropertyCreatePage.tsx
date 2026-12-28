@@ -11,6 +11,7 @@ import {
   ADMIN_PROPERTIES_QUERY_KEY,
   createProperty,
   fetchActivePartners,
+  invokeMatchPropertyAlerts,
 } from '@/features/admin-properties/api'
 import { PropertyForm } from '@/features/admin-properties/PropertyForm'
 import type { PropertyFormValues } from '@/features/admin-properties/schemas'
@@ -31,6 +32,9 @@ export function AdminPropertyCreatePage() {
     onSuccess: (created) => {
       setServerError(null)
       void queryClient.invalidateQueries({ queryKey: ADMIN_PROPERTIES_QUERY_KEY })
+      if (created.status === 'available') {
+        void invokeMatchPropertyAlerts(created.id)
+      }
       void navigate(`/admin/properties/${created.id}/edit`, { replace: true })
     },
     onError: (err: Error) => {

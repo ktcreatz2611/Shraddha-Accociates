@@ -12,6 +12,7 @@ import {
 } from '@/features/properties/filters'
 import { PropertiesFilterBar } from '@/features/properties/PropertiesFilterBar'
 import { PropertyCard } from '@/features/properties/PropertyCard'
+import { PropertyMatchAlertDialog } from '@/features/properties/PropertyMatchAlertDialog'
 import {
   DEFAULT_PROPERTY_FILTERS,
   DEFAULT_PROPERTY_PAGE_SIZE,
@@ -116,6 +117,9 @@ export function PropertiesExplorerPage() {
         onUpdateFilters={updateFilters}
         onResetFilters={resetFilters}
       />
+
+      {/* Buyer Saved-Search Alerts */}
+      <PropertyMatchAlertDialog />
 
       {/* Results Area */}
       <div className="mt-8">

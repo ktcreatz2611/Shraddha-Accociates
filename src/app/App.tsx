@@ -6,7 +6,6 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { AdminGuard } from '@/features/admin-auth/AdminGuard'
 import { AdminLoginPage } from '@/features/admin-auth/AdminLoginPage'
-import { AdminDashboardPage } from '@/features/admin-layout/AdminDashboardPage'
 import { AdminLayout } from '@/features/admin-layout/AdminLayout'
 import { AdminTeamPage } from '@/features/admin-team/AdminTeamPage'
 import { HomePage } from '@/features/home/HomePage'
@@ -24,6 +23,11 @@ const ContactPage = lazy(() =>
   })),
 )
 
+const MasterDashboardPage = lazy(() =>
+  import('@/features/admin-dashboard/MasterDashboardPage').then((m) => ({
+    default: m.MasterDashboardPage,
+  })),
+)
 const AdminPropertiesListPage = lazy(() =>
   import('@/features/admin-properties/AdminPropertiesListPage').then((m) => ({
     default: m.AdminPropertiesListPage,
@@ -166,7 +170,9 @@ export function App() {
           element={
             <AdminGuard>
               <AdminLayout>
-                <AdminDashboardPage />
+                <Suspense fallback={<AdminRouteFallback />}>
+                  <MasterDashboardPage />
+                </Suspense>
               </AdminLayout>
             </AdminGuard>
           }

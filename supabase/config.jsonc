@@ -505,6 +505,15 @@
     },
     "submit-inquiry": {
       "verify_jwt": false
+    },
+    "subscribe-alert": {
+      "verify_jwt": false
+    },
+    "match-property-alerts": {
+      "verify_jwt": false
+    },
+    "daily-maintenance": {
+      "verify_jwt": false
     }
   }
 }

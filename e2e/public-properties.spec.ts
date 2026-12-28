@@ -176,6 +176,14 @@ async function setupSupabaseStubs(page: Page) {
       body: JSON.stringify([]),
     })
   })
+
+  await page.route('https://placeholder.supabase.co/functions/v1/subscribe-alert', async (route) => {
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({ alert_id: 'alert-mock-1', subscribed: true }),
+    })
+  })
 }
 
 async function waitForThemeTransition(page: Page) {
@@ -286,5 +294,45 @@ test.describe('Public Property Explorer & Detail (Offline CI)', () => {
       await expect(page.locator('html')).not.toHaveClass(/dark/)
       await waitForThemeTransition(page)
     }
+  })
+
+  test('validates/submits Property Match Alerts dialog and downloads PDF brochure on detail page', async ({
+    page,
+  }) => {
+    await setupSupabaseStubs(page)
+
+    await page.goto('/properties')
+    await page.getByTestId('open-alert-dialog-button').click()
+    const dialog = page.getByTestId('property-alert-dialog')
+    await expect(dialog).toBeVisible()
+
+    // Submit empty -> Zod inline errors appear
+    await page.getByTestId('submit-alert-button').click()
+    await expect(dialog).toContainText(/at least 2 characters/i)
+    await expect(dialog).toContainText(/valid email/i)
+
+    // Light + Dark axe check with dialog open
+    const lightDialogAxe = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze()
+    expect(lightDialogAxe.violations).toEqual([])
+
+    // Fill valid alert and submit
+    await page.getByTestId('alert-name-input').fill('Amit Sharma')
+    await page.getByTestId('alert-email-input').fill('amit@example.com')
+    await page.getByTestId('alert-category-select').selectOption('residential')
+    await page.getByTestId('alert-transaction-select').selectOption('sale')
+    await page.getByTestId('submit-alert-button').click()
+
+    await expect(page.getByTestId('alert-success-state')).toBeVisible()
+
+    // Navigate to property detail and trigger PDF brochure download (lazy-loads jspdf + qrcode)
+    await page.goto('/properties/alpha-1-sunlit-3bhk-apartment')
+    await expect(page.getByTestId('download-pdf-brochure-button')).toBeVisible()
+
+    const downloadPromise = page.waitForEvent('download')
+    await page.getByTestId('download-pdf-brochure-button').click()
+    const download = await downloadPromise
+    expect(download.suggestedFilename()).toMatch(/\.pdf$/)
   })
 })

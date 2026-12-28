@@ -277,6 +277,7 @@ export async function updateProperty(
       description: values.description,
       three_d_config: toDbThreeDConfig(values),
       assigned_partner_id: values.assigned_partner_id,
+      is_stale_flagged: false,
       updated_by: actorProfileId,
     })
     .eq('id', propertyId)
@@ -303,6 +304,7 @@ export async function updatePropertyStatus(
     .from('properties')
     .update({
       status,
+      is_stale_flagged: false,
       updated_by: actorProfileId,
     })
     .eq('id', propertyId)
@@ -314,6 +316,53 @@ export async function updatePropertyStatus(
   }
 
   return mapPropertyRow(data)
+}
+
+export async function verifyPropertyAvailability(
+  propertyId: string,
+  actorProfileId: string | null,
+): Promise<PropertyRecord> {
+  const supabase = getSupabaseClient()
+  const { data, error } = await supabase
+    .from('properties')
+    .update({
+      is_stale_flagged: false,
+      updated_by: actorProfileId,
+    })
+    .eq('id', propertyId)
+    .select('*')
+    .single()
+
+  if (error) {
+    throw new Error(error.message || 'Failed to verify property availability.')
+  }
+
+  return mapPropertyRow(data)
+}
+
+/**
+ * Non-blocking call to `match-property-alerts` Edge Function when a listing becomes `available`.
+ * Logs and swallows errors so publishing never fails due to notification provider issues.
+ */
+export async function invokeMatchPropertyAlerts(propertyId: string): Promise<void> {
+  try {
+    const supabase = getSupabaseClient()
+    const result = await supabase.functions.invoke('match-property-alerts', {
+      body: { property_id: propertyId },
+    })
+    const invokeError: unknown = result.error
+    if (invokeError) {
+      console.warn(
+        'match-property-alerts returned an error:',
+        await extractFunctionErrorMessage(invokeError),
+      )
+    }
+  } catch (err: unknown) {
+    console.warn(
+      'match-property-alerts invocation failed:',
+      err instanceof Error ? err.message : String(err),
+    )
+  }
 }
 
 export async function invokeSignUpload(

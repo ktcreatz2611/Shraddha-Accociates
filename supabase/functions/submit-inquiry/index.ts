@@ -1,6 +1,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 
+import { escapeHtml, sendBrevoEmail, sendTelegramAlert } from '../_shared/notify.ts'
+
 const LOCAL_ORIGIN_PATTERN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/
 const INDIAN_MOBILE_RE = /^[6-9]\d{9}$/
 const RATE_LIMIT_MAX_SUBMISSIONS = 5
@@ -107,6 +109,7 @@ const submitInquirySchema = z
 interface ActivePartnerRow {
   id: string
   full_name: string
+  email: string
   phones: string[]
   created_at: string
 }
@@ -123,14 +126,134 @@ interface InquiryCreatedEvent {
   message: string | null
   assignedPartnerId: string | null
   assignedPartnerName: string | null
+  assignedPartnerEmail: string | null
+}
+
+function formatInquiryTypeLabel(type: z.infer<typeof inquiryTypeSchema>): string {
+  switch (type) {
+    case 'site_visit':
+      return 'Site Visit Request'
+    case 'brochure':
+      return 'Brochure Request'
+    case 'callback':
+      return 'Callback Request'
+    default:
+      return 'General Inquiry'
+  }
 }
 
 /**
- * Post-insert notification hook reserved for Step 8 (Brevo email + Telegram Bot group alerts).
- * Keep failures non-fatal once wired so lead capture never drops a buyer inquiry.
+ * Post-insert notification hook wired to Telegram Bot API + Brevo Free SMTP API.
+ * All user-supplied values are escaped via `escapeHtml()` before entering HTML bodies.
+ * Failures are non-fatal so lead capture never drops a buyer inquiry.
  */
-async function onInquiryCreated(_event: InquiryCreatedEvent): Promise<void> {
-  // Intentionally a no-op in Step 7. Step 8 will dispatch Brevo email & Telegram alerts here.
+async function onInquiryCreated(event: InquiryCreatedEvent): Promise<void> {
+  try {
+    const typeLabel = formatInquiryTypeLabel(event.inquiryType)
+    const propertyLine = event.propertyTitle ?? 'General / Office Desk'
+    const visitLine = event.preferredVisitAt
+      ? new Date(event.preferredVisitAt).toLocaleString('en-IN', {
+          timeZone: 'Asia/Kolkata',
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        })
+      : null
+
+    const telegramLines = [
+      `New Lead — ${typeLabel}`,
+      `Client: ${event.clientName}`,
+      `Phone: +91 ${event.clientPhone}`,
+      event.clientEmail ? `Email: ${event.clientEmail}` : null,
+      `Property: ${propertyLine}`,
+      visitLine ? `Preferred Visit (IST): ${visitLine}` : null,
+      event.assignedPartnerName ? `Assigned To: ${event.assignedPartnerName}` : null,
+      event.message ? `Note: ${event.message}` : null,
+    ].filter((line): line is string => line !== null)
+
+    const tasks: Promise<unknown>[] = [sendTelegramAlert(telegramLines.join('\n'))]
+
+    if (event.assignedPartnerEmail) {
+      const safePartnerName = escapeHtml(event.assignedPartnerName ?? 'Partner')
+      const safeClientName = escapeHtml(event.clientName)
+      const safeClientPhone = escapeHtml(event.clientPhone)
+      const safeClientEmail = event.clientEmail ? escapeHtml(event.clientEmail) : 'Not provided'
+      const safeProperty = escapeHtml(propertyLine)
+      const safeType = escapeHtml(typeLabel)
+      const safeVisit = visitLine ? escapeHtml(visitLine) : null
+      const safeMessage = event.message ? escapeHtml(event.message) : null
+
+      tasks.push(
+        sendBrevoEmail({
+          to: [
+            {
+              email: event.assignedPartnerEmail,
+              name: event.assignedPartnerName ?? 'Shraddha Associates Partner',
+            },
+          ],
+          subject: `New ${typeLabel}: ${event.clientName} — Shraddha Associates`,
+          textContent: telegramLines.join('\n'),
+          htmlContent: [
+            `<div style="font-family:Arial,sans-serif;color:#0F1E36;line-height:1.5;">`,
+            `<h2 style="margin:0 0 12px;color:#0F1E36;">New ${safeType} Assigned to ${safePartnerName}</h2>`,
+            `<p><strong>Client:</strong> ${safeClientName}</p>`,
+            `<p><strong>Phone:</strong> +91 ${safeClientPhone}</p>`,
+            `<p><strong>Email:</strong> ${safeClientEmail}</p>`,
+            `<p><strong>Property:</strong> ${safeProperty}</p>`,
+            safeVisit ? `<p><strong>Preferred Visit (IST):</strong> ${safeVisit}</p>` : '',
+            safeMessage ? `<p><strong>Message:</strong> ${safeMessage}</p>` : '',
+            `<hr style="border:none;border-top:1px solid #cbd5e1;margin:16px 0;" />`,
+            `<p style="font-size:12px;color:#475569;">Please follow up within 2 hours to avoid SLA escalation. — Shraddha Associates Partner Portal</p>`,
+            `</div>`,
+          ].join(''),
+        }),
+      )
+    }
+
+    if (event.clientEmail) {
+      const safeClientName = escapeHtml(event.clientName)
+      const safeProperty = escapeHtml(propertyLine)
+      const safePartnerName = escapeHtml(event.assignedPartnerName ?? 'our advisory desk')
+      const safeType = escapeHtml(typeLabel)
+      const safeVisit = visitLine ? escapeHtml(visitLine) : null
+
+      tasks.push(
+        sendBrevoEmail({
+          to: [{ email: event.clientEmail, name: event.clientName }],
+          subject: `We received your ${typeLabel} — Shraddha Associates`,
+          textContent: [
+            `Hello ${event.clientName},`,
+            '',
+            `Thank you for contacting Shraddha Associates regarding ${propertyLine}.`,
+            `Your ${typeLabel.toLowerCase()} has been assigned to ${event.assignedPartnerName ?? 'our advisory desk'}, who will reach out shortly.`,
+            visitLine ? `Preferred visit slot (IST): ${visitLine}` : '',
+            '',
+            'Office: Office No. 216, 2nd Floor, MSX Tower-2, Alpha-1, Greater Noida',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+          htmlContent: [
+            `<div style="font-family:Arial,sans-serif;color:#0F1E36;line-height:1.5;">`,
+            `<h2 style="margin:0 0 12px;color:#0F1E36;">Thank you, ${safeClientName}</h2>`,
+            `<p>We have received your <strong>${safeType}</strong> regarding <strong>${safeProperty}</strong>.</p>`,
+            `<p>Our partner <strong>${safePartnerName}</strong> will contact you shortly.</p>`,
+            safeVisit ? `<p><strong>Preferred Visit (IST):</strong> ${safeVisit}</p>` : '',
+            `<hr style="border:none;border-top:1px solid #cbd5e1;margin:16px 0;" />`,
+            `<p style="font-size:12px;color:#475569;">Shraddha Associates — Office No. 216, 2nd Floor, MSX Tower-2, Alpha-1, Greater Noida</p>`,
+            `</div>`,
+          ].join(''),
+        }),
+      )
+    }
+
+    await Promise.allSettled(tasks)
+  } catch (err: unknown) {
+    console.error(
+      JSON.stringify({
+        event: 'submit_inquiry.notify_error',
+        message: err instanceof Error ? err.message : String(err),
+      }),
+    )
+  }
 }
 
 function getConfiguredOrigins(): Set<string> {
@@ -309,7 +432,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // 3. Smart Partner Assignment: property's active partner, else deterministic round-robin.
   const { data: activePartnersData, error: partnersError } = await serviceClient
     .from('admin_profiles')
-    .select('id, full_name, phones, created_at')
+    .select('id, full_name, email, phones, created_at')
     .eq('is_active', true)
     .order('created_at', { ascending: true })
     .order('id', { ascending: true })
@@ -401,7 +524,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     )
   }
 
-  // 5. Post-insert hook point for Step 8 (Brevo email & Telegram partner alerts).
+  // 5. Post-insert hook for Brevo email & Telegram partner alerts (non-fatal).
   await onInquiryCreated({
     inquiryId: insertedInquiry.id,
     inquiryType: payload.inquiry_type,
@@ -414,6 +537,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     message: payload.message ?? null,
     assignedPartnerId: assignedPartner?.id ?? null,
     assignedPartnerName: assignedPartner?.full_name ?? null,
+    assignedPartnerEmail: assignedPartner?.email ?? null,
   })
 
   return jsonResponse(

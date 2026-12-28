@@ -23,7 +23,9 @@ import {
   deletePropertyWithMedia,
   fetchActivePartners,
   fetchProperties,
+  invokeMatchPropertyAlerts,
   updatePropertyStatus,
+  verifyPropertyAvailability,
 } from '@/features/admin-properties/api'
 import { ConfirmDeleteDialog } from '@/features/admin-properties/ConfirmDeleteDialog'
 import { formatInrPrice } from '@/features/admin-properties/schemas'
@@ -107,10 +109,35 @@ export function AdminPropertiesListPage() {
   ])
 
   const statusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: PropertyStatus }) =>
-      updatePropertyStatus(id, status, profile?.id ?? null),
-    onSuccess: (updated) => {
+    mutationFn: async ({
+      id,
+      status,
+      previousStatus,
+    }: {
+      id: string
+      status: PropertyStatus
+      previousStatus: PropertyStatus
+    }) => {
+      const updated = await updatePropertyStatus(id, status, profile?.id ?? null)
+      return { updated, becameAvailable: previousStatus !== 'available' && status === 'available' }
+    },
+    onSuccess: ({ updated, becameAvailable }) => {
       setFeedback(`Updated status of "${updated.title}" to ${STATUS_LABELS[updated.status]}.`)
+      void queryClient.invalidateQueries({ queryKey: ADMIN_PROPERTIES_QUERY_KEY })
+      if (becameAvailable) {
+        void invokeMatchPropertyAlerts(updated.id)
+      }
+    },
+    onError: (err: Error) => {
+      setFeedback(err.message)
+    },
+  })
+
+  const verifyMutation = useMutation({
+    mutationFn: async (propertyId: string) =>
+      verifyPropertyAvailability(propertyId, profile?.id ?? null),
+    onSuccess: (updated) => {
+      setFeedback(`Verified availability for "${updated.title}".`)
       void queryClient.invalidateQueries({ queryKey: ADMIN_PROPERTIES_QUERY_KEY })
     },
     onError: (err: Error) => {
@@ -370,6 +397,19 @@ export function AdminPropertiesListPage() {
                         <Badge variant="outline">
                           {TRANSACTION_LABELS[property.transaction_type]}
                         </Badge>
+                        {property.is_stale_flagged ? (
+                          <button
+                            type="button"
+                            disabled={verifyMutation.isPending}
+                            onClick={() => {
+                              verifyMutation.mutate(property.id)
+                            }}
+                            data-testid={`verify-availability-${property.slug}`}
+                            className="inline-flex min-h-[28px] cursor-pointer items-center rounded-full border border-amber-500/50 bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-950 transition-colors hover:bg-amber-200 dark:bg-amber-950/60 dark:text-amber-100 dark:hover:bg-amber-900/70"
+                          >
+                            Verify Availability
+                          </button>
+                        ) : null}
                       </div>
 
                       <h2 className="truncate font-display text-lg font-semibold text-ink">
@@ -397,6 +437,7 @@ export function AdminPropertiesListPage() {
                           statusMutation.mutate({
                             id: property.id,
                             status: e.target.value as PropertyStatus,
+                            previousStatus: property.status,
                           })
                         }}
                         className="min-h-[44px] w-auto min-w-[125px] flex-1 py-2 text-xs font-semibold"

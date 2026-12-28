@@ -21,6 +21,12 @@ export const LOCAL_TEST_CLOUDINARY = {
 } as const
 
 /**
+ * Local-only test CRON_SECRET injected strictly into the local Edge Runtime
+ * for `daily-maintenance` verification. Never committed as a real secret or used in prod.
+ */
+export const LOCAL_TEST_CRON_SECRET = 'local-test-cron-secret-step-08'
+
+/**
  * Reads local Supabase credentials dynamically from `pnpm dlx supabase status -o json`.
  */
 export function getLocalSupabaseCredentials(): LocalSupabaseCredentials {
@@ -68,11 +74,7 @@ async function isOptionsReachable(url: string): Promise<boolean> {
   }
 }
 
-/**
- * Confirms `cloudinary-media` is both reachable AND configured with env vars.
- * Unauthenticated POST returns 401 when configured, 404 if missing, 500 if secrets absent.
- */
-async function isCloudinaryFunctionConfigured(url: string): Promise<boolean> {
+async function isExpectedPostStatus(url: string, expectedStatus: number): Promise<boolean> {
   try {
     const res = await fetch(url, {
       method: 'POST',
@@ -83,27 +85,7 @@ async function isCloudinaryFunctionConfigured(url: string): Promise<boolean> {
       body: '{}',
       signal: AbortSignal.timeout(3000),
     })
-    return res.status === 401
-  } catch {
-    return false
-  }
-}
-
-/**
- * Confirms `submit-inquiry` is reachable AND validates payloads (returns 400 on empty JSON `{}`).
- */
-async function isSubmitInquiryConfigured(url: string): Promise<boolean> {
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Origin: 'http://127.0.0.1:4174',
-        'Content-Type': 'application/json',
-      },
-      body: '{}',
-      signal: AbortSignal.timeout(3000),
-    })
-    return res.status === 400
+    return res.status === expectedStatus
   } catch {
     return false
   }
@@ -132,6 +114,7 @@ function createTempEdgeEnvFile(): { envFilePath: string; cleanup: () => void } {
     `CLOUDINARY_API_KEY=${LOCAL_TEST_CLOUDINARY.apiKey}`,
     `CLOUDINARY_API_SECRET=${LOCAL_TEST_CLOUDINARY.apiSecret}`,
     'CLOUDINARY_LOCAL_TEST_BYPASS=true',
+    `CRON_SECRET=${LOCAL_TEST_CRON_SECRET}`,
     '',
   ].join('\n')
   writeFileSync(envFilePath, contents, { encoding: 'utf8', mode: 0o600 })
@@ -151,13 +134,16 @@ export interface LocalEdgeFunctionsHandle {
   manageAdminUrl: string
   cloudinaryMediaUrl: string
   submitInquiryUrl: string
+  subscribeAlertUrl: string
+  matchPropertyAlertsUrl: string
+  dailyMaintenanceUrl: string
   functionUrl: string
   stop: () => void
 }
 
 /**
- * Ensures `manage-admin`, `cloudinary-media`, and `submit-inquiry` Edge Functions are served on
- * `apiUrl` with local-only Cloudinary test env vars strictly inside the local test runtime.
+ * Ensures all 6 Edge Functions are served on `apiUrl` with local-only test env vars strictly
+ * inside the local test runtime.
  */
 export async function ensureLocalEdgeFunctions(
   apiUrl: string,
@@ -166,18 +152,30 @@ export async function ensureLocalEdgeFunctions(
   const manageAdminUrl = `${base}/functions/v1/manage-admin`
   const cloudinaryMediaUrl = `${base}/functions/v1/cloudinary-media`
   const submitInquiryUrl = `${base}/functions/v1/submit-inquiry`
+  const subscribeAlertUrl = `${base}/functions/v1/subscribe-alert`
+  const matchPropertyAlertsUrl = `${base}/functions/v1/match-property-alerts`
+  const dailyMaintenanceUrl = `${base}/functions/v1/daily-maintenance`
 
-  const [manageReady, cloudinaryReady, submitReady] = await Promise.all([
-    isOptionsReachable(manageAdminUrl),
-    isCloudinaryFunctionConfigured(cloudinaryMediaUrl),
-    isSubmitInquiryConfigured(submitInquiryUrl),
-  ])
+  const checkAll = async () =>
+    Promise.all([
+      isOptionsReachable(manageAdminUrl),
+      isExpectedPostStatus(cloudinaryMediaUrl, 401),
+      isExpectedPostStatus(submitInquiryUrl, 400),
+      isExpectedPostStatus(subscribeAlertUrl, 400),
+      isExpectedPostStatus(matchPropertyAlertsUrl, 401),
+      // With CRON_SECRET configured, missing x-cron-secret must return 401 (never 500 or 404).
+      isExpectedPostStatus(dailyMaintenanceUrl, 401),
+    ])
 
-  if (manageReady && cloudinaryReady && submitReady) {
+  const initialChecks = await checkAll()
+  if (initialChecks.every(Boolean)) {
     return {
       manageAdminUrl,
       cloudinaryMediaUrl,
       submitInquiryUrl,
+      subscribeAlertUrl,
+      matchPropertyAlertsUrl,
+      dailyMaintenanceUrl,
       functionUrl: manageAdminUrl,
       stop: () => {
         // Already running externally with full configuration; leave it running.
@@ -185,7 +183,7 @@ export async function ensureLocalEdgeFunctions(
     }
   }
 
-  // Replace stale edge runtime container (e.g. missing cloudinary-media or local env vars).
+  // Replace stale edge runtime container (missing new functions or local env vars).
   try {
     execFileSync('docker', ['rm', '-f', 'supabase_edge_runtime_Shraddha_Associates'], {
       stdio: 'ignore',
@@ -231,16 +229,15 @@ export async function ensureLocalEdgeFunctions(
         `supabase functions serve exited prematurely (code ${String(child.exitCode)}): ${outputBuf.trim()}`,
       )
     }
-    const [mOk, cOk, sOk] = await Promise.all([
-      isOptionsReachable(manageAdminUrl),
-      isCloudinaryFunctionConfigured(cloudinaryMediaUrl),
-      isSubmitInquiryConfigured(submitInquiryUrl),
-    ])
-    if (mOk && cOk && sOk) {
+    const checks = await checkAll()
+    if (checks.every(Boolean)) {
       return {
         manageAdminUrl,
         cloudinaryMediaUrl,
         submitInquiryUrl,
+        subscribeAlertUrl,
+        matchPropertyAlertsUrl,
+        dailyMaintenanceUrl,
         functionUrl: manageAdminUrl,
         stop: () => {
           terminateChildProcess(child)
@@ -254,12 +251,12 @@ export async function ensureLocalEdgeFunctions(
   terminateChildProcess(child)
   tempEnv.cleanup()
   throw new Error(
-    `Timed out waiting for local Edge Functions (${manageAdminUrl}, ${cloudinaryMediaUrl}, ${submitInquiryUrl})\n${outputBuf.trim()}`,
+    `Timed out waiting for local Edge Functions on ${base}\n${outputBuf.trim()}`,
   )
 }
 
 /**
- * Backwards-compatible wrapper for existing Step 4 tests; serves both local Edge Functions.
+ * Backwards-compatible wrapper for existing Step 4 tests; serves all local Edge Functions.
  */
 export async function ensureManageAdminFunction(apiUrl: string): Promise<{
   functionUrl: string

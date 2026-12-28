@@ -367,6 +367,28 @@ export function PropertyDetailPage() {
             sector={property.sector_location}
             priceLabel={priceLabel}
             sticky={false}
+            brochureData={{
+              title: property.title,
+              slug: property.slug,
+              status: property.status,
+              category: property.category,
+              transactionType: property.transaction_type,
+              priceInr: property.price_inr,
+              areaSqft: property.area_sqft,
+              bedrooms: property.bedrooms,
+              bathrooms: property.bathrooms,
+              floorNumber: property.floor_number,
+              totalFloors: property.total_floors,
+              facing: property.facing,
+              sectorLocation: property.sector_location,
+              address: property.address,
+              amenities: property.amenities,
+              description: property.description,
+              coverUrl:
+                property.media.find((m) => m.is_cover)?.secure_url ??
+                property.media.find((m) => m.media_type === 'photo')?.secure_url ??
+                null,
+            }}
           />
 
           <InquiryForm
