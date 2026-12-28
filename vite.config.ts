@@ -16,7 +16,7 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
-    sourcemap: true,
+    sourcemap: false,
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -27,6 +27,9 @@ export default defineConfig({
             normalized.includes('/node_modules/three-stdlib/')
           ) {
             return 'three-vendor'
+          }
+          if (normalized.includes('/node_modules/@supabase/')) {
+            return 'supabase-vendor'
           }
           if (normalized.includes('/node_modules/framer-motion/')) {
             return 'motion-vendor'

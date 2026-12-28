@@ -3,7 +3,7 @@
  * Zod-validated environment variables.
  *
  * Only VITE_* (public) keys belong here.
- * Server-side secrets (SERVICE_ROLE_KEY, CLOUDINARY_API_SECRET, etc.)
+ * Server-side secrets (service role key, media signing secret, email/bot keys, etc.)
  * live exclusively in Supabase Edge Function environment — never here.
  */
 import { z } from 'zod'

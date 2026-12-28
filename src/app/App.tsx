@@ -7,9 +7,13 @@ import { Button } from '@/components/ui/button'
 import { AdminGuard } from '@/features/admin-auth/AdminGuard'
 import { AdminLoginPage } from '@/features/admin-auth/AdminLoginPage'
 import { AdminLayout } from '@/features/admin-layout/AdminLayout'
-import { AdminTeamPage } from '@/features/admin-team/AdminTeamPage'
 import { HomePage } from '@/features/home/HomePage'
-import { PropertiesExplorerPage } from '@/features/properties/PropertiesExplorerPage'
+
+const PropertiesExplorerPage = lazy(() =>
+  import('@/features/properties/PropertiesExplorerPage').then((m) => ({
+    default: m.PropertiesExplorerPage,
+  })),
+)
 
 const PropertyDetailPage = lazy(() =>
   import('@/features/properties/PropertyDetailPage').then((m) => ({
@@ -46,6 +50,11 @@ const AdminPropertyEditPage = lazy(() =>
 const AdminMessagesPage = lazy(() =>
   import('@/features/admin-messages/AdminMessagesPage').then((m) => ({
     default: m.AdminMessagesPage,
+  })),
+)
+const AdminTeamPage = lazy(() =>
+  import('@/features/admin-team/AdminTeamPage').then((m) => ({
+    default: m.AdminTeamPage,
   })),
 )
 
@@ -140,7 +149,9 @@ export function App() {
           path="/properties"
           element={
             <PublicLayout>
-              <PropertiesExplorerPage />
+              <Suspense fallback={<PublicDetailFallback />}>
+                <PropertiesExplorerPage />
+              </Suspense>
             </PublicLayout>
           }
         />
@@ -230,7 +241,9 @@ export function App() {
           element={
             <AdminGuard>
               <AdminLayout>
-                <AdminTeamPage />
+                <Suspense fallback={<AdminRouteFallback />}>
+                  <AdminTeamPage />
+                </Suspense>
               </AdminLayout>
             </AdminGuard>
           }

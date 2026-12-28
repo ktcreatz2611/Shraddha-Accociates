@@ -364,7 +364,7 @@ export function AdminPropertiesListPage() {
               >
                 <div className="flex h-full flex-col sm:flex-row">
                   {/* Cover Thumbnail or Architectural Placeholder */}
-                  <div className="relative h-44 w-full shrink-0 overflow-hidden bg-muted sm:h-auto sm:w-44">
+                  <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-muted sm:aspect-auto sm:min-h-[11rem] sm:w-44">
                     {property.cover_url ? (
                       <img
                         src={property.cover_url}

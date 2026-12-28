@@ -253,9 +253,9 @@ export function MasterDashboardPage() {
       {/* Per-Partner Activity Breakdown */}
       <Card data-testid="partner-breakdown-section">
         <CardHeader>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-accent-text" aria-hidden="true" />
+              <Users className="h-5 w-5 shrink-0 text-accent-text" aria-hidden="true" />
               <CardTitle>Per-Partner Activity Breakdown</CardTitle>
             </div>
             <span className="text-xs text-ink-muted">Excludes automated System events</span>
@@ -271,15 +271,15 @@ export function MasterDashboardPage() {
           ) : partnerBreakdown.length === 0 ? (
             <p className="text-sm text-ink-secondary">No partner accounts found.</p>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {partnerBreakdown.map((partner) => (
                 <div
                   key={partner.userId}
                   data-testid={`partner-card-${partner.email}`}
-                  className="rounded-xl border border-border-subtle bg-muted/30 p-4 space-y-3"
+                  className="min-w-0 space-y-3 rounded-xl border border-border-subtle bg-muted/30 p-4"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
                       <p className="truncate font-display text-base font-bold text-ink">
                         {partner.fullName}
                       </p>
@@ -287,7 +287,7 @@ export function MasterDashboardPage() {
                         {partner.email}
                       </p>
                     </div>
-                    <Badge variant={partner.isActive ? 'accent' : 'outline'}>
+                    <Badge variant={partner.isActive ? 'accent' : 'outline'} className="shrink-0">
                       {partner.isActive ? `${String(partner.totalActions)} actions` : 'Inactive'}
                     </Badge>
                   </div>
@@ -472,14 +472,18 @@ export function MasterDashboardPage() {
                           <Badge variant="outline">
                             {AUDIT_ENTITY_LABELS[log.entity_type] ?? log.entity_type}
                           </Badge>
-                          <Badge variant="default">{log.actor_name}</Badge>
+                          <Badge variant="default" className="max-w-full truncate">
+                            {log.actor_name}
+                          </Badge>
                         </div>
-                        <p className="text-sm font-semibold text-ink">{formatAuditSummary(log)}</p>
+                        <p className="break-words [overflow-wrap:anywhere] text-sm font-semibold text-ink">
+                          {formatAuditSummary(log)}
+                        </p>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1.5 text-xs text-ink-muted sm:flex-col sm:items-end">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted sm:shrink-0 sm:flex-col sm:items-end">
                         <span className="inline-flex items-center gap-1 font-medium text-ink-secondary">
-                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           {formatRelativeTime(log.created_at)}
                         </span>
                         <span className="font-mono text-[11px]">
