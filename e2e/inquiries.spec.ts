@@ -95,6 +95,9 @@ test.describe('Contact & Site-Visit Scheduler (Offline CI)', () => {
     await expect(
       page.getByRole('heading', { name: /Contact Shraddha Associates/i, level: 1 }),
     ).toBeVisible()
+    await expect(
+      page.locator('[data-testid^="contact-partner-card-"]').first(),
+    ).toContainText('Rahul Kumar')
 
     // Empty submit triggers inline validation errors
     await page.getByTestId('inquiry-submit-button').click()

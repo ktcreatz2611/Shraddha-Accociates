@@ -85,9 +85,20 @@ export async function submitInquiry(
       }
 }
 
+const LEAD_CONTACT_EMAIL = 'rahuljumar@gmail.com'
+
+function sortPublicPartners(partners: PublicPartnerCardData[]): PublicPartnerCardData[] {
+  return [...partners].sort((a, b) => {
+    const aIsLead = a.email.toLowerCase() === LEAD_CONTACT_EMAIL
+    const bIsLead = b.email.toLowerCase() === LEAD_CONTACT_EMAIL
+    if (aIsLead !== bIsLead) return aIsLead ? -1 : 1
+    return a.full_name.localeCompare(b.full_name)
+  })
+}
+
 /**
  * Loads active founding partner contact cards from `public.public_partner_contacts`,
- * falling back gracefully to verified office defaults if unavailable.
+ * keeping Rahul Kumar first and falling back gracefully to verified office defaults if unavailable.
  */
 export async function fetchPublicPartners(): Promise<PublicPartnerCardData[]> {
   try {
@@ -101,12 +112,14 @@ export async function fetchPublicPartners(): Promise<PublicPartnerCardData[]> {
       return [...DEFAULT_OFFICE_CONTACTS]
     }
 
-    return data.map((row) => ({
-      id: row.id,
-      full_name: row.full_name,
-      phones: Array.isArray(row.phones) ? row.phones : [],
-      email: row.email,
-    }))
+    return sortPublicPartners(
+      data.map((row) => ({
+        id: row.id,
+        full_name: row.full_name,
+        phones: Array.isArray(row.phones) ? row.phones : [],
+        email: row.email,
+      })),
+    )
   } catch {
     return [...DEFAULT_OFFICE_CONTACTS]
   }

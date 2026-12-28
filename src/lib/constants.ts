@@ -12,6 +12,12 @@ export interface DefaultOfficeContact {
  */
 export const DEFAULT_OFFICE_CONTACTS: readonly DefaultOfficeContact[] = [
   {
+    id: 'office-rahul',
+    full_name: 'Rahul Kumar',
+    phones: ['7903450833'],
+    email: 'rahuljumar@gmail.com',
+  },
+  {
     id: 'office-naresh',
     full_name: 'Naresh Kumar',
     phones: ['7838683434'],
@@ -22,11 +28,5 @@ export const DEFAULT_OFFICE_CONTACTS: readonly DefaultOfficeContact[] = [
     full_name: 'Sanjay Singh',
     phones: ['9899009222', '9899668626'],
     email: 'spsanjaygaur@gmail.com',
-  },
-  {
-    id: 'office-rahul',
-    full_name: 'Rahul Kumar',
-    phones: ['7903450833'],
-    email: 'rahuljumar@gmail.com',
   },
 ] as const
