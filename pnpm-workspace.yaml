@@ -10,3 +10,5 @@ allowBuilds:
   playwright: true
   '@playwright/test': true
   sharp: true
+  # Transitive dependency of jspdf; postinstall only prints a banner, so keep disabled.
+  core-js: false
